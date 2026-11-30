@@ -54,6 +54,11 @@ public sealed class AsyncRelayCommand : ICommand
         {
             await _execute();
         }
+        catch (Exception ex)
+        {
+            // async void: an escaped exception becomes a modal dialog on the dispatcher.
+            UiDiagnostics.Write($"Command failed: {ex}");
+        }
         finally
         {
             _running = false;

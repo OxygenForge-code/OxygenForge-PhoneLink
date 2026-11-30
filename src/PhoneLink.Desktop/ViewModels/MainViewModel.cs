@@ -140,8 +140,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public string ConnectionLabel => SelectedDevice is null ? "No device" : SelectedDevice.TransportLabel;
 
     /// <summary>
-    /// Marshals a callback to the UI thread and turns a handler failure into a logged error
-    /// instead of an unhandled dispatcher exception (which would show a modal dialog per event).
+    /// Marshals a callback to the UI thread. A failure is written straight to the diagnostics file
+    /// and never back into the logger: logging here would raise EntryWritten, which appends another
+    /// entry, which fails again — the dispatcher would never drain and the window would stop
+    /// responding without a single line appearing on screen.
     /// </summary>
     private void Ui(Action action) => _dispatcher.BeginInvoke(() =>
     {
@@ -151,9 +153,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _logger.Error("UI", ex.ToString());
+            UiDiagnostics.Write("UI handler failed: " + ex);
+            // Visible, but bounded: a failing handler that logged on every failure would feed itself
+            // and freeze the dispatcher, which is exactly the bug this replaced.
+            if (Interlocked.Increment(ref _uiFailures) <= 5) _logger.Error("UI", ex.Message);
         }
     });
+
+    private int _uiFailures;
 
     private void LogEnvironment()
     {
@@ -327,7 +334,19 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
 
     private async Task StartSessionAsync()
     {
-        if (_adb is null || SelectedDevice is null) return;
+        if (_adb is null)
+        {
+            _logger.Error("Session", "Start stream needs adb, and adb was not found. Check Settings → adb path.");
+            Status = "adb not found";
+            return;
+        }
+
+        if (SelectedDevice is null)
+        {
+            _logger.Error("Session", "Start stream needs a device. Select one on the Devices tab first.");
+            Status = "No device selected";
+            return;
+        }
         try
         {
             Status = "Starting stream…";

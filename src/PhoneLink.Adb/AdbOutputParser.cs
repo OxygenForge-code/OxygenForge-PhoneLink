@@ -181,6 +181,24 @@ public static class AdbOutputParser
     }
 
     /// <summary>Parses <c>dumpsys window displays</c> rotation → degrees.</summary>
+    /// <summary>
+    /// PIDs from <c>ps -A</c> whose command name contains <paramref name="marker"/>.
+    /// Android truncates the NAME column to 15 characters, so the marker has to be a substring.
+    /// </summary>
+    public static IReadOnlyList<int> ParsePids(string psOutput, string marker)
+    {
+        var pids = new List<int>();
+        foreach (var line in psOutput.Split('\n'))
+        {
+            if (line.IndexOf(marker, StringComparison.OrdinalIgnoreCase) < 0) continue;
+
+            var columns = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (columns.Length < 2) continue;
+            if (int.TryParse(columns[1], out var pid) && pid > 0) pids.Add(pid);
+        }
+        return pids;
+    }
+
     public static int ParseRotationDegrees(string dumpsysDisplay)
     {
         foreach (var rawLine in dumpsysDisplay.Split('\n'))

@@ -150,19 +150,17 @@ public sealed class PhoneLinkSession : IAsyncDisposable
     /// </summary>
     private async Task StopLeftoverServerAsync(ConnectedDevice device, CancellationToken ct)
     {
-        const string script =
-            "for p in /proc/[0-9]*; do " +
-            "if grep -qa org.oxygenforge.phonelink.server $p/cmdline 2>/dev/null; then " +
-            "kill -9 ${p#/proc/} 2>/dev/null && echo stopped ${p#/proc/}; fi; done";
-
+        // One ps dump, then a kill per PID. The previous version spawned a grep for every entry in
+        // /proc — roughly a thousand processes on a phone — and the session appeared to hang.
         try
         {
-            var result = await _link.ShellAsync(device.Serial, [script], ct).ConfigureAwait(false);
-            foreach (var line in result.StandardOutput.Split('\n'))
+            var ps = await _link.ShellAsync(device.Serial, ["ps", "-A"], ct).ConfigureAwait(false);
+            var pids = AdbOutputParser.ParsePids(ps.StandardOutput, "oxygenforge");
+
+            foreach (var pid in pids)
             {
-                var text = line.Trim();
-                if (text.StartsWith("stopped", StringComparison.Ordinal))
-                    _log.Info("Session", $"Stopped a leftover server process ({text["stopped".Length..].Trim()})");
+                await _link.ShellAsync(device.Serial, ["kill", "-9", pid.ToString()], ct).ConfigureAwait(false);
+                _log.Info("Session", $"Stopped a leftover server process (pid {pid})");
             }
         }
         catch (Exception ex)
@@ -214,8 +212,26 @@ public sealed class PhoneLinkSession : IAsyncDisposable
     private void HandleServerLine(string line)
     {
         if (string.IsNullOrWhiteSpace(line)) return;
-        _log.Debug("Android", line.TrimEnd());
-        RemoteLog?.Invoke(line.TrimEnd());
+        var text = line.TrimEnd();
+
+        // The server's own output used to be logged at Debug, which the Logs view never shows, so a
+        // FATAL on the phone was invisible. Only the once-per-second stats line stays at Debug.
+        if (text.StartsWith("stats:", StringComparison.Ordinal))
+        {
+            _log.Debug("Android", text);
+        }
+        else if (text.StartsWith("FATAL", StringComparison.OrdinalIgnoreCase) ||
+                 text.Contains("Exception", StringComparison.Ordinal) ||
+                 text.Contains("failed", StringComparison.OrdinalIgnoreCase))
+        {
+            _log.Error("Android", text);
+        }
+        else
+        {
+            _log.Info("Android", text);
+        }
+
+        RemoteLog?.Invoke(text);
     }
 
     private async Task<TcpClient> ConnectWithRetryAsync(CancellationToken ct)

@@ -176,3 +176,42 @@ public class AdbParserTests
         Assert.Equal(string.Empty, props["ro.build.version.sdk"]);
     }
 }
+
+public class PsDumpTests
+{
+    private const string Dump = """
+        USER           PID  PPID     VSZ    RSS WCHAN            ADDR S NAME
+        root             1     0 12345678  2345 0                   0 S init
+        shell         9123  1234 23456789  5678 0                   0 S org.oxygenforge
+        shell         9124  9123 23456789  5678 0                   0 S sh
+        u0_a123       9410   512 34567890  6789 0                   0 S com.android.chrome
+        """;
+
+    [Fact]
+    public void ParsePids_FindsTheTruncatedServerProcess()
+    {
+        var pids = PhoneLink.Adb.AdbOutputParser.ParsePids(Dump, "oxygenforge");
+        Assert.Equal(new[] { 9123 }, pids);
+    }
+
+    [Fact]
+    public void ParsePids_IgnoresTheHeaderAndUnrelatedProcesses()
+    {
+        var pids = PhoneLink.Adb.AdbOutputParser.ParsePids(Dump, "oxygenforge");
+        Assert.DoesNotContain(1, pids);
+        Assert.DoesNotContain(9410, pids);
+    }
+
+    [Fact]
+    public void ParsePids_ReturnsNothingForAnEmptyDump()
+    {
+        Assert.Empty(PhoneLink.Adb.AdbOutputParser.ParsePids(string.Empty, "oxygenforge"));
+    }
+
+    [Fact]
+    public void ParsePids_HandlesCrlfFromAdbOnWindows()
+    {
+        var crlf = Dump.Replace("\n", "\r\n");
+        Assert.Equal(new[] { 9123 }, PhoneLink.Adb.AdbOutputParser.ParsePids(crlf, "oxygenforge"));
+    }
+}

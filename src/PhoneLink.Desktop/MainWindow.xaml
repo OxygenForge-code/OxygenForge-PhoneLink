@@ -221,7 +221,7 @@
         </TabItem>
 
         <!-- ================= LOGS ================= -->
-        <TabItem Header="🧾  Logs">
+        <TabItem x:Name="LogsTab" Header="🧾  Logs">
             <Grid Margin="28,24,28,24">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

@@ -20,7 +20,14 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.Logs.CollectionChanged += (_, _) =>
         {
-            if (_viewModel.Logs.Count > 0) LogList.ScrollIntoView(_viewModel.Logs[^1]);
+            // ScrollIntoView on a ListBox that is not on screen can throw, and a throw inside this
+            // handler used to feed itself through the logger. Only follow the tail when visible.
+            if (!LogsTab.IsSelected || _viewModel.Logs.Count == 0) return;
+            var last = _viewModel.Logs[^1];
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                try { LogList.ScrollIntoView(last); } catch { /* not realised yet; next entry will retry */ }
+            }));
         };
     }
 
