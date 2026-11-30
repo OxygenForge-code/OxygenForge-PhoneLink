@@ -24,7 +24,7 @@ and the PC receives an H.264 stream of the phone's display plus injects input ev
 ## Download
 
 Grab the latest build from
-[**Releases**](https://github.com/OxygenForge-code/OxygenForge.PhoneLink/releases/latest):
+[**Releases**](https://github.com/OxygenForge-code/OxygenForge-PhoneLink/releases/latest):
 
 | Asset | Notes |
 |---|---|
