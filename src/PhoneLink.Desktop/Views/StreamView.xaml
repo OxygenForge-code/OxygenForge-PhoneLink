@@ -1,0 +1,63 @@
+<UserControl x:Class="PhoneLink.Desktop.Views.StreamView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="True" FocusVisualStyle="{x:Null}"
+             PreviewKeyDown="OnPreviewKeyDown" PreviewKeyUp="OnPreviewKeyUp"
+             PreviewTextInput="OnPreviewTextInput"
+             MouseMove="OnMouseMove" MouseLeave="OnMouseLeave"
+             MouseLeftButtonDown="OnMouseLeftButtonDown" MouseLeftButtonUp="OnMouseLeftButtonUp"
+             MouseRightButtonDown="OnMouseRightButtonDown" MouseDown="OnMouseDown"
+             MouseWheel="OnMouseWheel" LostKeyboardFocus="OnLostFocus"
+             Background="{StaticResource BackgroundBrush}">
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Stream" Style="{StaticResource TitleText}" VerticalAlignment="Center" />
+                <Border Style="{StaticResource StatusPill}" Margin="14,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StreamInfo}" Style="{StaticResource SubtitleText}" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="◀ Back" Style="{StaticResource GhostButton}" Command="{Binding BackCommand}" Margin="0,0,8,0" />
+                <Button Content="● Home" Style="{StaticResource GhostButton}" Command="{Binding HomeCommand}" Margin="0,0,8,0" />
+                <Button Content="▣ Recents" Style="{StaticResource GhostButton}" Command="{Binding AppSwitchCommand}" Margin="0,0,8,0" />
+                <Button Content="⟳ Keyframe" Style="{StaticResource GhostButton}" Command="{Binding KeyFrameCommand}" Margin="0,0,8,0" />
+                <Button Content="Stop" Style="{StaticResource PrimaryButton}" Command="{Binding StopSessionCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Video surface -->
+        <Border Grid.Row="1" Background="#FF05080F" CornerRadius="12" ClipToBounds="True"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+            <Grid>
+                <Image x:Name="Surface" Stretch="Uniform" SnapsToDevicePixels="True"
+                       IsHitTestVisible="False"
+                       RenderOptions.BitmapScalingMode="LowQuality"
+                       RenderOptions.EdgeMode="Aliased" />
+                <StackPanel x:Name="Placeholder" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="No live stream" FontSize="18" HorizontalAlignment="Center"
+                               Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock Text="Connect a device, press Start stream, then launch an app."
+                               Style="{StaticResource SubtitleText}" Margin="0,8,0,0" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="PlaceholderDetail" Style="{StaticResource SubtitleText}"
+                               Margin="0,6,0,0" HorizontalAlignment="Center" Foreground="{StaticResource WarningBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Status line -->
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <TextBlock x:Name="HintText" Style="{StaticResource SubtitleText}"
+                       Text="Click the surface to focus, then type. Right click = Back, middle click = Home, wheel = scroll." />
+            <TextBlock x:Name="StatsText" Style="{StaticResource SubtitleText}" HorizontalAlignment="Right" />
+        </Grid>
+    </Grid>
+</UserControl>

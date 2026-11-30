@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>PhoneLink.Desktop</RootNamespace>
+    <AssemblyName>OxygenForge.PhoneLink</AssemblyName>
+    <ApplicationIcon />
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PhoneLink.Core\PhoneLink.Core.csproj" />
+    <ProjectReference Include="..\PhoneLink.Protocol\PhoneLink.Protocol.csproj" />
+    <ProjectReference Include="..\PhoneLink.Adb\PhoneLink.Adb.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Android server dex ships next to the executable so a fresh checkout can run. -->
+    <None Include="..\..\artifacts\android\server.dex" Link="android\server.dex" Condition="Exists('..\..\artifacts\android\server.dex')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

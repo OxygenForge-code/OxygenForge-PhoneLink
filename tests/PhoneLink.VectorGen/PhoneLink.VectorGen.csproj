@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PhoneLink.VectorGen</RootNamespace>
+    <AssemblyName>PhoneLink.VectorGen</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PhoneLink.Protocol\PhoneLink.Protocol.csproj" />
+  </ItemGroup>
+</Project>
