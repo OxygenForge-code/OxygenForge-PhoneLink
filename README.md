@@ -21,6 +21,20 @@ and the PC receives an H.264 stream of the phone's display plus injects input ev
 
 ---
 
+## Download
+
+Grab the latest build from
+[**Releases**](https://github.com/OxygenForge-code/OxygenForge.PhoneLink/releases/latest):
+
+| Asset | Notes |
+|---|---|
+| `OxygenForge.PhoneLink-win-x64.zip` | Self-contained x64 app — extract and run, no .NET install needed (includes `android\server.dex`) |
+| `OxygenForge.PhoneLink.exe` | ~400 KB single-file launcher — needs the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| `OxygenForge.PhoneLink.apk` | Optional consented companion app (MediaProjection + Accessibility) |
+| `server.dex` | Phone-side server, pushed automatically by the app |
+
+---
+
 ## What works today (v0.1 vertical slice)
 
 | Capability | Status |
