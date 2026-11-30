@@ -4,6 +4,8 @@ import android.content.Context
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.projection.MediaProjection
+import android.os.Handler
+import android.os.Looper
 import android.view.Surface
 import org.oxygenforge.phonelink.DisplayGeometry
 import org.oxygenforge.phonelink.ProjectionSource
@@ -28,6 +30,11 @@ class AppProjectionSource(
 
     private var virtualDisplay: VirtualDisplay? = null
 
+    // A null handler means "the calling thread's Looper". The capture service runs the server on a
+    // plain Thread that never prepared one, so registerCallback used to throw
+    // "Can't create handler inside thread ... that has not called Looper.prepare()".
+    private val callbackHandler = Handler(Looper.getMainLooper())
+
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() = log("media projection stopped by the system")
     }
@@ -39,7 +46,7 @@ class AppProjectionSource(
     }
 
     override fun attachSurface(surface: Surface) {
-        mediaProjection.registerCallback(projectionCallback, null)
+        mediaProjection.registerCallback(projectionCallback, callbackHandler)
         virtualDisplay = mediaProjection.createVirtualDisplay(
             "OxygenForge PhoneLink",
             width,
@@ -48,7 +55,7 @@ class AppProjectionSource(
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             surface,
             displayCallback,
-            null,
+            callbackHandler,
         )
         log("virtual display ${width}x$height @${densityDpi}dpi created")
     }

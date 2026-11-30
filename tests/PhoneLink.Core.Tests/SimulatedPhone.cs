@@ -17,6 +17,9 @@ public sealed class SimulatedPhone : IDisposable
     private readonly List<IProtocolMessage> _received = new();
     private readonly TaskCompletionSource<bool> _shutdownSeen = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Label the simulated server reports in its handshake ack.</summary>
+    public string ServerLabel { get; set; } = "simulated phone";
+
     public SimulatedPhone(int port)
     {
         Port = port;
@@ -62,7 +65,7 @@ public sealed class SimulatedPhone : IDisposable
         LastHandshakeMessage = $"v{hello.Version}";
         handshake.Dispose();
 
-        await Framing.WriteMessageAsync(stream, new HandshakeAckMessage(ProtocolConstants.Version, true, "simulated phone"), ct);
+        await Framing.WriteMessageAsync(stream, new HandshakeAckMessage(ProtocolConstants.Version, true, ServerLabel), ct);
         await Framing.WriteMessageAsync(stream, new DeviceInfoMessage(
             ProtocolConstants.Version, 1080, 2400, 450, VideoCodec.H264, 60, 8_000_000, 0,
             "SM-M526BR", "13", 33, "m52xq"), ct);

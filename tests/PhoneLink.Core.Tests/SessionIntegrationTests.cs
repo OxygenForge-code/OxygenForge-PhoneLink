@@ -18,12 +18,30 @@ public class SessionIntegrationTests
     {
         LocalPort = port,
         RemotePort = port,
+        ShellPort = port,
         ServerDexPath = null,
         Codec = "h264",
         BitrateMbps = 8,
         MaxSize = 1600,
         MaxFps = 60,
     };
+
+    [Fact]
+    public async Task Session_RefusesToStreamWhenTheCompanionAppAnswersInsteadOfTheShellServer()
+    {
+        // Both servers used to share port 27183, so the PC could silently attach to the companion
+        // app while the user had asked for the app_process path.
+        var port = SimulatedPhone.FreePort();
+        using var phone = new SimulatedPhone(port) { ServerLabel = "Companion app (user-approved MediaProjection)" };
+        var settings = Settings(port);
+        settings.UseShellProjection = true;
+        var link = new FakeDeviceLink(phone);
+
+        await using var session = new PhoneLinkSession(link, new PhoneLinkLogger(), settings);
+
+        var ex = await Assert.ThrowsAsync<SessionFailedException>(() => session.StartAsync(Device()));
+        Assert.Contains("companion app", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
 
     [Fact]
     public async Task Session_CompletesHandshakeAndReceivesVideo()

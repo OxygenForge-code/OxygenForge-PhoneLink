@@ -78,9 +78,11 @@ public sealed class PhoneLinkSession : IAsyncDisposable
 
     private async Task PrepareAsync(ConnectedDevice device, CancellationToken ct)
     {
-        _localPort = _settings.LocalPort;
-        _log.Info("Session", $"Forwarding tcp:{_localPort} -> device tcp:{_settings.RemotePort}");
-        await _link.ForwardAsync(_localPort, _settings.RemotePort, device.Serial, ct).ConfigureAwait(false);
+        var remotePort = _settings.UseShellProjection ? _settings.ShellPort : _settings.RemotePort;
+        _localPort = remotePort;
+        _log.Info("Session", $"Forwarding tcp:{_localPort} -> device tcp:{remotePort} " +
+                             $"({(_settings.UseShellProjection ? "app_process server" : "companion app")})");
+        await _link.ForwardAsync(_localPort, remotePort, device.Serial, ct).ConfigureAwait(false);
 
         if (_settings.UseShellProjection)
         {
@@ -172,7 +174,7 @@ public sealed class PhoneLinkSession : IAsyncDisposable
     private void StartServerProcess(ConnectedDevice device)
     {
         var args = string.Join(' ',
-            $"--port={_settings.RemotePort}",
+            $"--port={_settings.ShellPort}",
             $"--codec={_settings.Codec}",
             $"--bitrate={_settings.BitrateMbps * 1_000_000}",
             $"--max-size={_settings.MaxSize}",
@@ -301,6 +303,25 @@ public sealed class PhoneLinkSession : IAsyncDisposable
             if (ack.Version != ProtocolConstants.Version)
                 _log.Warn("Session", $"Protocol version mismatch: PC={ProtocolConstants.Version}, phone={ack.Version}");
             _log.Info("Session", $"Handshake OK (protocol v{ack.Version}) {ack.Message}");
+
+            // A peer that identifies as the other component means the forward landed on the wrong
+            // server: the capture path is then not the one the user asked for.
+            var peerIsCompanion = ack.Message.Contains("Companion", StringComparison.OrdinalIgnoreCase);
+            if (_settings.UseShellProjection && peerIsCompanion)
+            {
+                throw new SessionFailedException(
+                    $"Connected to the companion app instead of the app_process server. " +
+                    $"The phone's companion app is holding port {_localPort}; stop its capture service " +
+                    $"on the phone and start the stream again.");
+            }
+
+            var peerIsShellServer = ack.Message.Contains("display mirroring", StringComparison.OrdinalIgnoreCase);
+            if (!_settings.UseShellProjection && peerIsShellServer)
+            {
+                throw new SessionFailedException(
+                    $"Connected to the app_process server ({ack.Message}) although the companion app was " +
+                    $"expected. Start the capture service on the phone first.");
+            }
         }
 
         var infoFrame = await Framing.ReadAsync(_stream!, timeout.Token).ConfigureAwait(false);

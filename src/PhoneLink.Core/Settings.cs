@@ -14,6 +14,13 @@ public sealed class PhoneLinkSettings
     public int LocalPort { get; set; } = 27183;
     public int RemotePort { get; set; } = 27183;
 
+    /// <summary>
+    /// Port of the app_process server. Deliberately different from <see cref="RemotePort"/>: the
+    /// installed companion app listens on 27183, and when both used the same port the PC silently
+    /// connected to whichever bound first — usually the companion, with a different capture path.
+    /// </summary>
+    public int ShellPort { get; set; } = 27184;
+
     /// <summary>h264 or h265. H.264 is the safest choice across devices and Windows decoders.</summary>
     public string Codec { get; set; } = "h264";
 
