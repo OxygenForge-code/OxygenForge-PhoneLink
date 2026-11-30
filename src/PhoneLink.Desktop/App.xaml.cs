@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Markup;
@@ -15,11 +14,11 @@ public partial class App : Application
 
         // WPF resolves a specific culture for every binding through XmlLanguage. Pin the UI
         // language explicitly so it never depends on how the OS culture name is resolved.
-        var tag = CultureInfo.CurrentCulture.IetfLanguageTag;
-        if (string.IsNullOrWhiteSpace(tag)) tag = "en-US";
         FrameworkElement.LanguageProperty.OverrideMetadata(
             typeof(FrameworkElement),
-            new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(tag)));
+            new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(AppInfo.LanguageTag)));
+
+        UiDiagnostics.Attach();
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -30,7 +29,8 @@ public partial class App : Application
     {
         WriteCrashLog("UI", e.Exception);
         MessageBox.Show(
-            $"Unexpected error:\n\n{e.Exception.Message}\n\nFull details were written to the log folder.",
+            $"Unexpected error:\n\n{e.Exception.Message}\n\n" +
+            $"Details: {Path.Combine(PhoneLinkSettings.DefaultLogDirectory(), "crash.log")}",
             "OxygenForge PhoneLink",
             MessageBoxButton.OK,
             MessageBoxImage.Error);

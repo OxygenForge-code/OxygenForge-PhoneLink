@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -44,7 +45,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         Directory.CreateDirectory(_settings.LogDirectory);
         var logFile = Path.Combine(_settings.LogDirectory, $"phonelink-{DateTime.Now:yyyyMMdd-HHmmss}.log");
         _logger = new PhoneLinkLogger(logFile);
-        _logger.EntryWritten += entry => _dispatcher.BeginInvoke(() => AppendLog(entry.ToString()));
+        _logger.EntryWritten += entry => Ui(() => AppendLog(entry.ToString()));
+        UiDiagnostics.Message += message => Ui(() => AppendLog($"[UI] {message}"));
+        foreach (var pending in UiDiagnostics.Snapshot()) AppendLog($"[UI] {pending}");
 
         RefreshDevicesCommand = new AsyncRelayCommand(RefreshDevicesAsync);
         LoadAppsCommand = new AsyncRelayCommand(LoadAppsAsync, () => SelectedDevice is not null);
@@ -128,8 +131,41 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
 
     public string ConnectionLabel => SelectedDevice is null ? "No device" : SelectedDevice.TransportLabel;
 
+    /// <summary>
+    /// Marshals a callback to the UI thread and turns a handler failure into a logged error
+    /// instead of an unhandled dispatcher exception (which would show a modal dialog per event).
+    /// </summary>
+    private void Ui(Action action) => _dispatcher.BeginInvoke(() =>
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("UI", ex.ToString());
+        }
+    });
+
+    private void LogEnvironment()
+    {
+        _logger.Info("App", $"OxygenForge PhoneLink {AppInfo.Version} starting");
+        _logger.Info("App", $"OS: {Environment.OSVersion} | .NET {Environment.Version} | {(Environment.Is64BitProcess ? "x64" : "x86")}");
+        _logger.Info("App", $"Culture: {CultureInfo.CurrentCulture.Name} | UI language pinned to '{AppInfo.LanguageTag}'");
+
+        try
+        {
+            _logger.Info("App", $"Globalization: {CultureInfo.GetCultureInfo("en-US").EnglishName} (ICU available)");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("App", $"Globalization is unavailable ({ex.GetType().Name}): {ex.Message}");
+        }
+    }
+
     private async Task InitializeAsync()
     {
+        LogEnvironment();
         var adbPath = AdbLocator.Locate(_settings.AdbPath);
         if (adbPath is null)
         {
@@ -155,9 +191,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         }
 
         _monitor = new DeviceMonitor(_adb, _logger, TimeSpan.FromSeconds(2));
-        _monitor.DeviceConnected += device => _dispatcher.BeginInvoke(() => OnDeviceConnected(device));
-        _monitor.DeviceUpdated += device => _dispatcher.BeginInvoke(() => OnDeviceUpdated(device));
-        _monitor.DeviceDisconnected += serial => _dispatcher.BeginInvoke(() => OnDeviceDisconnected(serial));
+        _monitor.DeviceConnected += device => Ui(() => OnDeviceConnected(device));
+        _monitor.DeviceUpdated += device => Ui(() => OnDeviceUpdated(device));
+        _monitor.DeviceDisconnected += serial => Ui(() => OnDeviceDisconnected(serial));
         _monitor.Start();
 
         await RefreshDevicesAsync();
@@ -271,8 +307,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         {
             Status = "Starting stream…";
             _session = new PhoneLinkSession(new AdbDeviceLink(_adb), _logger, _settings);
-            _session.StatsReceived += stats => _dispatcher.BeginInvoke(() => ApplyStats(stats));
-            _session.Closed += reason => _dispatcher.BeginInvoke(() => OnSessionClosed(reason));
+            _session.StatsReceived += stats => Ui(() => ApplyStats(stats));
+            _session.Closed += reason => Ui(() => OnSessionClosed(reason));
             await _session.StartAsync(SelectedDevice);
             IsStreaming = true;
             StreamInfo = _session.DeviceInfo is { } info
