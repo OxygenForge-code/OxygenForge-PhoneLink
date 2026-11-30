@@ -11,3 +11,6 @@ dotnet test "$ROOT/OxygenForge.PhoneLink.sln" --nologo
 
 echo "==> Kotlin/.NET protocol conformance"
 "$ROOT/scripts/verify-protocol.sh"
+
+echo "==> Shizuku command strings"
+"$ROOT/scripts/verify-shizuku-commands.sh"

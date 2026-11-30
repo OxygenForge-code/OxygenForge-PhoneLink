@@ -35,8 +35,12 @@ echo "==> Compiling app_process server"
     "$ROOT"/src/PhoneLink.AndroidServer/src/main/kotlin/org/oxygenforge/phonelink/server/*.kt
 
 echo "==> Dexing (single dex, min-api 26)"
-"$D8" --min-api 26 --lib "$ANDROID_JAR" --output "$WORK/classes" \
-    "$WORK/common.jar" "$WORK/server.jar" "$KOTLIN_STDLIB" 2>&1 | grep -v "kotlin.Metadata" || true
+if ! "$D8" --min-api 26 --lib "$ANDROID_JAR" --output "$WORK/classes" \
+    "$WORK/common.jar" "$WORK/server.jar" "$KOTLIN_STDLIB" > "$WORK/d8.log" 2>&1; then
+    echo "error: d8 failed" >&2
+    grep -vE "kotlin.Metadata|^[[:space:]]+at |^Caused by" "$WORK/d8.log" | head -40 >&2
+    exit 1
+fi
 
 cp "$WORK/classes/classes.dex" "$OUT/server.dex"
 echo "==> Wrote $OUT/server.dex ($(stat -c%s "$OUT/server.dex" 2>/dev/null || stat -f%z "$OUT/server.dex") bytes)"

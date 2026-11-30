@@ -90,7 +90,8 @@ public sealed class PhoneLinkSession : IAsyncDisposable
         else
         {
             _log.Info("Session", "Consent mode: not starting server.dex (app_process)");
-            _log.Info("Session", "On the phone open OxygenForge PhoneLink, press Start capture, and accept the screen-capture prompt");
+            _log.Info("Session", "On the phone open OxygenForge PhoneLink and either press Start capture " +
+                                 "(accept the prompt) or, with Shizuku, press Start server as shell");
         }
 
         _tcp = await ConnectWithRetryAsync(ct).ConfigureAwait(false);
@@ -216,7 +217,7 @@ public sealed class PhoneLinkSession : IAsyncDisposable
 
         var hint = _settings.UseShellProjection
             ? "Is 'adb forward' working and did the server start?"
-            : "Consent mode: open OxygenForge PhoneLink on the phone and press Start capture (accept the screen-capture prompt).";
+            : "Consent mode: on the phone press Start capture (accept the prompt) or, with Shizuku, Start server as shell.";
         throw new SessionFailedException(
             $"Could not connect to 127.0.0.1:{_localPort} after {attempt} attempts. {hint}", last);
     }

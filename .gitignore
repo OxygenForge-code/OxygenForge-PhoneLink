@@ -1,6 +1,7 @@
 bin/
 obj/
 artifacts/build/
+artifacts/third_party/
 *.user
 .vs/
 .idea/

@@ -115,6 +115,12 @@ The shell UID holds `WRITE_SECURE_SETTINGS`, so this sets
 Reversible with `-Disable` / `--disable`. No root and no security bypass: it is the same trust
 level as `adb shell input`, which the ADB-trusted mode relies on anyway.
 
+**C. Through Shizuku, from the phone (no PC needed)**
+
+Install and start Shizuku, then in the companion app press *Grant Shizuku access* followed by
+*Enable accessibility via Shizuku*. The same app can start the phone-side server as the shell user.
+See [shizuku.md](shizuku.md).
+
 ## 6. Troubleshooting
 
 | Symptom | Cause / fix |

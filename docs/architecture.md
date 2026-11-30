@@ -32,7 +32,7 @@ PhoneLink implements both, behind one protocol, so the desktop side is identical
                    └─────────────────────┘                    └───────────────────────┘
 ```
 
-## Why not Shizuku?
+## Shizuku: optional, and why it is not the default
 
 Shizuku is a broker, not a new capability. It is itself started by running a shell script over
 `adb shell` (or by pairing with wireless debugging) and then keeps a shell-UID process alive and
@@ -64,8 +64,13 @@ Where it becomes worth the dependency:
 - **Surviving reboots** without re-running anything from the PC.
 
 None of those change the streaming core: the protocol, the encoder, the decoder and the input path
-are transport-agnostic, so adding Shizuku later is a new `IServerProcess` implementation on the
-Android side, not a redesign.
+are transport-agnostic.
+
+**Implemented.** The companion APK can start the server as shell UID through Shizuku
+(`ShizukuCommand` + `ShizukuBridge`) and enable its accessibility service without a PC. The server
+classes are bundled into the APK so the APK path itself is the classpath; see
+[shizuku.md](shizuku.md). From the desktop it is indistinguishable from consent mode, because the
+phone-side server is just another process listening on the forwarded port.
 
 ## Session lifecycle
 

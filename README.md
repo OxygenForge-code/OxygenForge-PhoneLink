@@ -51,7 +51,7 @@ Grab the latest build from
 | Multi-app window architecture (shared stream + crop rects) | 🔜 designed, single window shipped |
 | Audio | ⛔ not possible for third-party apps (see limitations) |
 
-Verified locally without a phone: 120 .NET tests, plus a cross-language protocol conformance
+Verified locally without a phone: 120 .NET tests, a cross-language protocol conformance
 check that decodes every frame the Windows side produces in Kotlin and re-encodes it to the
 same bytes. See [Verification](#verification).
 
@@ -98,8 +98,8 @@ with `app_process` over `adb shell`. That process runs as the **shell UID**, whi
 trusts to capture the screen (`adb shell screencap` does the same) and to inject input
 (`adb shell input` does the same) — but at streaming rates instead of once per command.
 
-* Permissions used: the ones ADB already grants. No root, no bootloader unlock, no custom ROM,
-  no Shizuku.
+* Permissions used: the ones ADB already grants. No root, no bootloader unlock, no custom ROM.
+  Shizuku is supported but not required.
 * Cost: nothing is installed; the dex is deleted with `rm -rf /data/local/tmp/oxygenforge`.
 * This is the same trust model as scrcpy. It is not a security bypass: it is exactly the
   capability the user already granted by enabling USB debugging.
@@ -114,6 +114,13 @@ trusts to capture the screen (`adb shell screencap` does the same) and to inject
 
 Use this when you want an explicit per-session consent prompt and no `app_process`. Its input
 path is limited by what Accessibility exposes — see [limitations](docs/limitations.md).
+
+### 3. Shizuku (optional, no PC needed for the phone side)
+
+If Shizuku is installed and running, the companion app can grant its own accessibility service
+(bypassing the Android 13 "restricted settings" wall for sideloaded apps) and start the server as
+the shell user — both without the PC. The server classes ship inside the APK, so nothing is pushed
+to the device. The PC then only runs `adb forward` and connects. See [docs/shizuku.md](docs/shizuku.md).
 
 ---
 

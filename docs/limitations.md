@@ -64,7 +64,16 @@ What is implemented instead:
   or run `scripts/enable-accessibility.ps1`, which sets `enabled_accessibility_services` over the
   USB debugging connection the user already authorised.
 
-## 6. Screen rotation and resolution changes
+## 6. Shizuku cannot remove `adb forward`
+
+With Shizuku the phone starts the server itself, but the server binds `127.0.0.1` and the PC still
+needs `adb forward` to reach it. Listening on the LAN would require a pairing token in the protocol
+before the first frame, which is not implemented: an unauthenticated control channel on the local
+network would be a worse trade than the cable.
+
+The Shizuku client is also pinned to 13.0.0 because 13.1.x made `Shizuku.newProcess` private.
+
+## 7. Screen rotation and resolution changes
 
 Rotating the phone changes the display size; MediaCodec would need a new surface and the decoder a
 new output type. **Implemented:** a key frame is requested after a resize and the decoder
@@ -72,13 +81,13 @@ renegotiates its output type on `MF_E_TRANSFORM_STREAM_CHANGE`. **Not implemente
 rotation mid-stream is not guaranteed; the session may need a restart. Locking the app to portrait
 on the phone avoids it entirely.
 
-## 7. `FLAG_SECURE` windows stay black
+## 8. `FLAG_SECURE` windows stay black
 
 Banking apps, DRM video and some password fields set `FLAG_SECURE`, which makes SurfaceFlinger
 exclude them from any capture. This is intentional OS protection; PhoneLink does not attempt to
 defeat it, and never will.
 
-## 8. H.265 is advertised but H.264 is used
+## 9. H.265 is advertised but H.264 is used
 
 The protocol carries a codec field and the phone server can encode HEVC when the device exposes an
 encoder, but the Windows decoder path is wired for H.264 (`MFVideoFormat_H264`). HEVC decoding on
@@ -87,18 +96,18 @@ Windows needs the HEVC Video Extensions package, which is not guaranteed to be i
 **Implemented:** H.264 with the in-box Media Foundation decoder — no extra package, hardware
 accelerated on every supported GPU.
 
-## 9. No audio/video for the lock screen or during a secure app switch
+## 10. No audio/video for the lock screen or during a secure app switch
 
 The virtual display mirror cannot capture the secure keyguard. Expect a black frame while the phone
 is locked.
 
-## 10. Wi-Fi transport
+## 11. Wi-Fi transport
 
 `adb connect` / `adb tcpip` would work unchanged because the transport is a loopback TCP socket, but
 the first version ships USB only, as requested. The `ConnectionTransport` enum already distinguishes
 `Usb`, `TcpIp` and `Emulator`, and the device monitor reports it, so the Wi-Fi toggle is additive.
 
-## 11. Not tested on real hardware in this environment
+## 12. Not tested on real hardware in this environment
 
 The build machine had no Windows host and no Android device with `/dev/kvm`, so:
 
