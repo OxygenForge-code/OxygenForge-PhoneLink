@@ -64,7 +64,16 @@ object Server {
         val source = ShellProjectionSource(geometry, captureWidth, captureHeight, log)
         val injector = ShellInputInjector(log)
 
-        ServerSocket(options.port, 4, InetAddress.getByName("127.0.0.1")).use { server ->
+        val serverSocket = try {
+            ServerSocket(options.port, 4, InetAddress.getByName("127.0.0.1"))
+        } catch (e: java.net.BindException) {
+            println("FATAL: port ${options.port} is already in use — another PhoneLink server is still running.")
+            println("       Stop it on the phone (or run: adb shell pkill -f oxygenforge-server) and try again.")
+            android.util.Log.e("PhoneLink", "bind failed", e)
+            return
+        }
+
+        serverSocket.use { server ->
             println("Listening on 127.0.0.1:" + options.port + " (adb forward only)")
             val socket = server.accept()
             println("Client connected from " + socket.inetAddress.hostAddress)

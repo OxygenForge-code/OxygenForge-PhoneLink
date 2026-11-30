@@ -26,6 +26,15 @@ fun main() {
     check("uses app_process with a nice name",
         command.contains("app_process /system/bin --nice-name=oxygenforge-server")) { command }
     check("names the server class", command.contains(ShizukuCommand.SERVER_CLASS)) { command }
+
+    // The leftover sweep runs before the server starts. A wrong Kotlin escape here ("$$pid" emits a
+    // literal $) would make the comparison never match and kill the app itself.
+    check("sweeps leftover servers first", command.startsWith("for p in \$(ps -A")) { command }
+    check("spares the app by default", command.contains("[ \"\$p\" != \"-1\" ]")) { command }
+    check("spares the caller's pid",
+        ShizukuCommand.server(apk, ServerOptions(), keepPid = 4242).contains("[ \"\$p\" != \"4242\" ]")) {
+        ShizukuCommand.server(apk, ServerOptions(), keepPid = 4242)
+    }
     for (flag in listOf("--port=27183", "--codec=h264", "--bitrate=8000000",
                         "--max-size=1600", "--max-fps=60", "--display=0")) {
         check("passes $flag", command.contains(flag)) { command }

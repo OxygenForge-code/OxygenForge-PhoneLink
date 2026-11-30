@@ -137,7 +137,7 @@ object ShizukuBridge {
     fun startServer(classpath: String, options: ServerOptions, onLine: (String) -> Unit): Boolean {
         if (isServerRunning()) return false
 
-        val command = ShizukuCommand.server(classpath, options)
+        val command = ShizukuCommand.server(classpath, options, keepPid = android.os.Process.myPid())
         onLine("Starting as shell UID: $command")
         val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
         serverProcess = process

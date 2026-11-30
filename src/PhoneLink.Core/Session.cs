@@ -150,6 +150,8 @@ public sealed class PhoneLinkSession : IAsyncDisposable
     /// forwarded port and the desktop silently talks to the old build — which looks exactly like
     /// "the fix did nothing".
     /// </summary>
+    private const string ServerNiceName = "oxygenforge-server";
+
     private async Task StopLeftoverServerAsync(ConnectedDevice device, CancellationToken ct)
     {
         // One ps dump, then a kill per PID. The previous version spawned a grep for every entry in
@@ -157,7 +159,7 @@ public sealed class PhoneLinkSession : IAsyncDisposable
         try
         {
             var ps = await _link.ShellAsync(device.Serial, ["ps", "-A"], ct).ConfigureAwait(false);
-            var pids = AdbOutputParser.ParsePids(ps.StandardOutput, "oxygenforge");
+            var pids = AdbOutputParser.ParsePids(ps.StandardOutput, ServerNiceName);
 
             foreach (var pid in pids)
             {
@@ -182,7 +184,12 @@ public sealed class PhoneLinkSession : IAsyncDisposable
             $"--display={(_settings.MirrorPhysicalDisplay ? 0 : 1)}",
             $"--log={(_settings.VerboseLogging ? "verbose" : "info")}");
 
-        var command = $"CLASSPATH={_settings.RemoteServerPath} app_process / org.oxygenforge.phonelink.server.Server {args}";
+        // The nice-name is what makes the process identifiable in `ps`: without it the NAME column is
+        // the class name truncated to "org.oxygenforge", which is exactly the companion app's own
+        // name — a cleanup sweep could not tell the server from the app.
+        var command =
+            $"CLASSPATH={_settings.RemoteServerPath} app_process /system/bin --nice-name={ServerNiceName} " +
+            $"org.oxygenforge.phonelink.server.Server {args}";
         _log.Info("Session", $"Starting Android server: {command}");
 
         _serverProcess = _link.StartServer(device.Serial, command);

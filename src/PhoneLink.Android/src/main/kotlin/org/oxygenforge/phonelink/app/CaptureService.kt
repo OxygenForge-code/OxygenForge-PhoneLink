@@ -87,7 +87,16 @@ class CaptureService : Service() {
                 NoOpInputInjector
             }
 
-            ServerSocket(options.port, 4, InetAddress.getByName("127.0.0.1")).use { server ->
+            val bound = try {
+                ServerSocket(options.port, 4, InetAddress.getByName("127.0.0.1"))
+            } catch (e: java.net.BindException) {
+                log("Port ${options.port} is already in use: a previous server is still running.")
+                log("Stop it on the phone, then start capture again.")
+                notify("Port ${options.port} is busy — stop the previous server first.")
+                return
+            }
+
+            bound.use { server ->
                 serverSocket = server
                 log("Listening on 127.0.0.1:${options.port} (use: adb forward tcp:${options.port} tcp:${options.port})")
                 notify("Waiting for the PC to connect…")
