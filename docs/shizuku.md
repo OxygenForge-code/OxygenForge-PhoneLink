@@ -54,6 +54,34 @@ The phone-side server listens on `127.0.0.1:27183`, so the PC still reaches it t
 If the connection times out, the log now says: *"on the phone press Start capture or, with Shizuku,
 Start server as shell"*.
 
+## Manifest requirements
+
+This project links the manifest by hand with `aapt2` instead of merging AAR manifests, so four
+pieces that Gradle would normally merge have to be declared explicitly in
+`src/PhoneLink.Android/src/main/AndroidManifest.xml`:
+
+| Entry | Why |
+|---|---|
+| `uses-permission moe.shizuku.manager.permission.API_V23` | Shizuku only answers apps holding it |
+| `<queries><package android:name="moe.shizuku.privileged.api"/>` | targetSdk 30+ hides other packages; without it `getPackageInfo` throws and the app reports "not installed" |
+| `meta-data moe.shizuku.client.V3_SUPPORT = true` | selects the V3 binder handover; ships in the provider AAR's manifest |
+| `provider rikka.shizuku.ShizukuProvider` with authority + `INTERACT_ACROSS_USERS_FULL` | receives the binder |
+
+Each of the first three was missing at some point and each failure is silent on the phone, so
+`scripts/build-apk.sh` now greps the packaged manifest and fails the build if one disappears.
+
+## Troubleshooting
+
+| What the app says | What it means |
+|---|---|
+| *not installed, or hidden from this app* | The binder never arrived and the package is not visible. Press **Shizuku diagnostics**. |
+| *installed, but its service is not running* | The package is there, the binder is not. Open Shizuku and press **Start**, or run `adb shell sh /sdcard/Android/data/moe.shizuku.privileged.api/start.sh`. |
+| *running, access not granted yet* | Working. Press **Grant Shizuku access**. |
+| *ready* | Everything is in place. |
+
+**Shizuku diagnostics** prints the live facts: whether the binder answers, the self-permission, the
+Shizuku version and the uid — so a failure names itself instead of showing a generic message.
+
 ## Build note
 
 The Shizuku client needs **four** Maven artifacts at runtime: `api`, `provider`, `aidl` and

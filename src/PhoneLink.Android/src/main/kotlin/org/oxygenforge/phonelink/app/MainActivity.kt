@@ -92,6 +92,7 @@ class MainActivity : Activity() {
         root.addView(button("Start server as shell", "#22314D") { startShellServer() })
         root.addView(button("Stop shell server", "#22314D") { stopShellServer() })
         root.addView(button("Enable accessibility via Shizuku", "#22314D") { enableAccessibility() })
+        root.addView(button("Shizuku diagnostics", "#22314D") { showDiagnostics() })
 
         shizukuLog = TextView(this).apply {
             textSize = 12f
@@ -140,19 +141,31 @@ class MainActivity : Activity() {
     }
 
     private fun describe(state: ShizukuState): String = when (state) {
-        ShizukuState.Missing -> "not installed (this section is optional)"
-        ShizukuState.Stopped -> "installed but not running - open Shizuku and start it"
+        ShizukuState.Missing -> "not installed, or hidden from this app (optional section)"
+        ShizukuState.Stopped -> "installed, but its service is not running"
         ShizukuState.Denied -> "running, access not granted yet"
         ShizukuState.Ready ->
             "ready" + if (ShizukuBridge.isServerRunning()) ", shell server running" else ""
     }
 
+    private fun showDiagnostics() {
+        ShizukuBridge.diagnostics(this).forEach { appendShizukuLog(it) }
+    }
+
     private fun requestShizuku() {
         when (ShizukuBridge.state(this)) {
             ShizukuState.Missing ->
-                appendShizukuLog("Install Shizuku, then start it once over adb (see docs/shizuku.md).")
+                appendShizukuLog(
+                    "No Shizuku service reached this app. If Shizuku is installed and running, " +
+                        "press Shizuku diagnostics; otherwise install it and start it once over adb " +
+                        "(see docs/shizuku.md)."
+                )
             ShizukuState.Stopped ->
-                appendShizukuLog("Shizuku is not running. Open the Shizuku app and start its service.")
+                appendShizukuLog(
+                    "Shizuku is installed but its service is not running. Open the Shizuku app and " +
+                        "press Start, or run: adb shell sh " +
+                        "/sdcard/Android/data/moe.shizuku.privileged.api/start.sh"
+                )
             ShizukuState.Denied -> try {
                 ShizukuBridge.requestPermission(REQUEST_SHIZUKU)
                 appendShizukuLog("Waiting for the Shizuku consent dialog...")

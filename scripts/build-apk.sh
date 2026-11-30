@@ -83,4 +83,17 @@ fi
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
     --out "$OUT/OxygenForge.PhoneLink.apk" "$WORK/aligned.apk"
 "$BT/apksigner" verify --print-certs "$OUT/OxygenForge.PhoneLink.apk" | head -3
+# The manifest is linked by hand instead of merging AAR manifests, so the Shizuku entries are
+# checked here: each one has failed at least once, and each failure is silent on the phone.
+echo "==> Verifying Shizuku manifest entries"
+"$BT/aapt2" dump xmltree "$OUT/OxygenForge.PhoneLink.apk" --file AndroidManifest.xml > "$WORK/manifest.txt" 2>&1
+for entry in moe.shizuku.manager.permission.API_V23 moe.shizuku.privileged.api \
+             moe.shizuku.client.V3_SUPPORT rikka.shizuku.ShizukuProvider INTERACT_ACROSS_USERS_FULL; do
+    if ! grep -q "$entry" "$WORK/manifest.txt"; then
+        echo "error: the packaged manifest is missing $entry" >&2
+        exit 1
+    fi
+done
+echo "    Shizuku provider, V3 handover, API permission and package visibility present"
+
 echo "==> Wrote $OUT/OxygenForge.PhoneLink.apk"

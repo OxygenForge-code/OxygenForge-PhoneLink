@@ -41,20 +41,52 @@ object ShizukuBridge {
     @Volatile
     private var serverProcess: ShizukuRemoteProcess? = null
 
+    /**
+     * The live binder decides, not the package lookup: with Sui (a Magisk module) there is no
+     * Shizuku package at all, and the package can be hidden from us. The lookup only distinguishes
+     * "installed but stopped" from "not installed" when the binder is dead.
+     */
     fun state(context: Context): ShizukuState {
-        if (!isInstalled(context)) return ShizukuState.Missing
+        if (binderAlive()) return if (permissionGranted()) ShizukuState.Ready else ShizukuState.Denied
+        return if (isInstalled(context)) ShizukuState.Stopped else ShizukuState.Missing
+    }
+
+    fun binderAlive(): Boolean = try {
+        Shizuku.pingBinder()
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun permissionGranted(): Boolean = try {
+        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    } catch (_: Throwable) {
+        false
+    }
+
+    /** One line per fact, including the exception text, so a failure explains itself. */
+    fun diagnostics(context: Context): List<String> {
+        val lines = mutableListOf<String>()
         val alive = try {
             Shizuku.pingBinder()
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            lines += "pingBinder: threw " + (t.message ?: t.javaClass.simpleName)
             false
         }
-        if (!alive) return ShizukuState.Stopped
-        val granted = try {
-            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        } catch (_: Throwable) {
-            false
+        if (alive) lines += "pingBinder: alive"
+
+        lines += "Shizuku package: " + if (isInstalled(context)) "found" else "not visible to us"
+        if (alive) {
+            lines += "self permission: " + when (runCatching { Shizuku.checkSelfPermission() }.getOrNull()) {
+                PackageManager.PERMISSION_GRANTED -> "granted"
+                PackageManager.PERMISSION_DENIED -> "denied"
+                null -> "could not read"
+                else -> "unknown"
+            }
+            lines += "Shizuku version: " + runCatching { Shizuku.getVersion() }.getOrDefault(-1)
+            lines += "uid: " + runCatching { Shizuku.getUid() }.getOrDefault(-1)
         }
-        return if (granted) ShizukuState.Ready else ShizukuState.Denied
+        lines += "state: " + state(context).name
+        return lines
     }
 
     fun isInstalled(context: Context): Boolean = try {
