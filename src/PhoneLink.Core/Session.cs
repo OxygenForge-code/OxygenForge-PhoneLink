@@ -85,6 +85,7 @@ public sealed class PhoneLinkSession : IAsyncDisposable
         if (_settings.UseShellProjection)
         {
             await DeployServerAsync(device, ct).ConfigureAwait(false);
+            await StopLeftoverServerAsync(device, ct).ConfigureAwait(false);
             StartServerProcess(device);
         }
         else
@@ -107,33 +108,67 @@ public sealed class PhoneLinkSession : IAsyncDisposable
 
     private async Task DeployServerAsync(ConnectedDevice device, CancellationToken ct)
     {
-        var dex = ResolveServerDex();
-        if (dex is null)
+        var dex = ResolveServerDex() ?? throw new InvalidOperationException(
+            "server.dex is missing from this build: neither the embedded resource nor a file next to " +
+            "the executable was found. Refusing to start a server of unknown version — rebuild the " +
+            "app or set the path in Settings.");
+        var localMd5 = ServerDex.Md5Of(dex);
+
+        var remote = await _link
+            .ShellAsync(device.Serial, ["md5sum", _settings.RemoteServerPath], ct)
+            .ConfigureAwait(false);
+        if (ServerDex.ParseMd5Sum(remote.StandardOutput) == localMd5)
         {
-            _log.Warn("Session", "No server.dex found locally; assuming it is already present on the device.");
+            _log.Info("Session", $"server.dex on the device is already current ({localMd5[..8]})");
             return;
         }
 
         await _link.ShellAsync(device.Serial, ["mkdir", "-p", "/data/local/tmp/oxygenforge"], ct).ConfigureAwait(false);
-        _log.Info("Session", $"Pushing {Path.GetFileName(dex)} ({new FileInfo(dex).Length / 1024} KB)");
+        _log.Info("Session", $"Pushing {Path.GetFileName(dex)} ({new FileInfo(dex).Length / 1024} KB, {localMd5[..8]})");
         await _link.PushAsync(device.Serial, dex, _settings.RemoteServerPath, ct).ConfigureAwait(false);
+
+        var verify = await _link
+            .ShellAsync(device.Serial, ["md5sum", _settings.RemoteServerPath], ct)
+            .ConfigureAwait(false);
+        var remoteMd5 = ServerDex.ParseMd5Sum(verify.StandardOutput);
+        if (remoteMd5 != localMd5)
+        {
+            throw new InvalidOperationException(
+                $"server.dex did not arrive intact on the device (expected {localMd5}, found {remoteMd5 ?? "nothing"}). " +
+                "Check the USB cable and that the phone is unlocked.");
+        }
+        _log.Info("Session", "server.dex verified on the device");
     }
 
-    /// <summary>Locates server.dex: explicit setting first, then the usual build output folders.</summary>
-    public string? ResolveServerDex()
-    {
-        if (!string.IsNullOrWhiteSpace(_settings.ServerDexPath) && File.Exists(_settings.ServerDexPath))
-            return _settings.ServerDexPath;
+    /// <summary>Locates server.dex: explicit setting, then the file layout, then the embedded copy.</summary>
+    public string? ResolveServerDex() => ServerDex.Resolve(_settings.ServerDexPath);
 
-        var baseDir = AppContext.BaseDirectory;
-        var candidates = new[]
+    /// <summary>
+    /// Kills a server left behind by a previous session. Without this the old process keeps the
+    /// forwarded port and the desktop silently talks to the old build — which looks exactly like
+    /// "the fix did nothing".
+    /// </summary>
+    private async Task StopLeftoverServerAsync(ConnectedDevice device, CancellationToken ct)
+    {
+        const string script =
+            "for p in /proc/[0-9]*; do " +
+            "if grep -qa org.oxygenforge.phonelink.server $p/cmdline 2>/dev/null; then " +
+            "kill -9 ${p#/proc/} 2>/dev/null && echo stopped ${p#/proc/}; fi; done";
+
+        try
         {
-            Path.Combine(baseDir, "android", "server.dex"),
-            Path.Combine(baseDir, "server.dex"),
-            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "artifacts", "android", "server.dex")),
-            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "..", "artifacts", "android", "server.dex")),
-        };
-        return candidates.FirstOrDefault(File.Exists);
+            var result = await _link.ShellAsync(device.Serial, [script], ct).ConfigureAwait(false);
+            foreach (var line in result.StandardOutput.Split('\n'))
+            {
+                var text = line.Trim();
+                if (text.StartsWith("stopped", StringComparison.Ordinal))
+                    _log.Info("Session", $"Stopped a leftover server process ({text["stopped".Length..].Trim()})");
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.Warn("Session", "Could not check for a leftover server: " + ex.Message);
+        }
     }
 
     private void StartServerProcess(ConnectedDevice device)

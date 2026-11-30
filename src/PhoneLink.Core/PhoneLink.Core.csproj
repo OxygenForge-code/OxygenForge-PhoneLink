@@ -7,4 +7,12 @@
     <ProjectReference Include="..\PhoneLink.Protocol\PhoneLink.Protocol.csproj" />
     <ProjectReference Include="..\PhoneLink.Adb\PhoneLink.Adb.csproj" />
   </ItemGroup>
+
+  <!-- The server dex ships inside the assembly so a single-file build needs nothing beside it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\artifacts\android\server.dex"
+                      LogicalName="PhoneLink.Core.android.server.dex"
+                      Condition="Exists('..\..\artifacts\android\server.dex')" />
+  </ItemGroup>
+
 </Project>

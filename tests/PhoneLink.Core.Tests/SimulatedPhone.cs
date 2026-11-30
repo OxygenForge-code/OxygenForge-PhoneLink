@@ -130,6 +130,9 @@ public sealed class FakeDeviceLink(SimulatedPhone phone) : IDeviceLink
     public bool RemovedForward { get; private set; }
     public List<(string Local, string Remote)> Pushed { get; } = new();
 
+    /// <summary>Device path → local file, so <c>md5sum</c> can answer like the real device does.</summary>
+    private readonly Dictionary<string, string> _deviceFiles = new(StringComparer.Ordinal);
+
     public Task ForwardAsync(int localPort, int remotePort, string serial, CancellationToken ct = default)
     {
         LocalPort = localPort;
@@ -146,12 +149,22 @@ public sealed class FakeDeviceLink(SimulatedPhone phone) : IDeviceLink
     public Task PushAsync(string serial, string localPath, string remotePath, CancellationToken ct = default)
     {
         Pushed.Add((localPath, remotePath));
+        _deviceFiles[remotePath] = localPath;
         return Task.CompletedTask;
     }
 
     public Task<AdbResult> ShellAsync(string serial, IEnumerable<string> shellArgs, CancellationToken ct = default)
     {
-        ShellCommands.Add(string.Join(' ', shellArgs));
+        var args = shellArgs.ToList();
+        ShellCommands.Add(string.Join(' ', args));
+
+        if (args.Count == 2 && args[0] == "md5sum")
+        {
+            if (_deviceFiles.TryGetValue(args[1], out var local) && File.Exists(local))
+                return Task.FromResult(new AdbResult(0, ServerDex.Md5Of(local) + "  " + args[1] + "\n", string.Empty));
+            return Task.FromResult(new AdbResult(1, $"md5sum: {args[1]}: No such file or directory\n", string.Empty));
+        }
+
         return Task.FromResult(new AdbResult(0, string.Empty, string.Empty));
     }
 
@@ -190,9 +203,21 @@ public sealed class DeadServerLink : IDeviceLink
 {
     public Task ForwardAsync(int localPort, int remotePort, string serial, CancellationToken ct = default) => Task.CompletedTask;
     public Task RemoveForwardAsync(int localPort, string serial, CancellationToken ct = default) => Task.CompletedTask;
-    public Task PushAsync(string serial, string localPath, string remotePath, CancellationToken ct = default) => Task.CompletedTask;
-    public Task<AdbResult> ShellAsync(string serial, IEnumerable<string> shellArgs, CancellationToken ct = default) =>
-        Task.FromResult(new AdbResult(0, string.Empty, string.Empty));
+    private readonly Dictionary<string, string> _deviceFiles = new(StringComparer.Ordinal);
+
+    public Task PushAsync(string serial, string localPath, string remotePath, CancellationToken ct = default)
+    {
+        _deviceFiles[remotePath] = localPath;
+        return Task.CompletedTask;
+    }
+
+    public Task<AdbResult> ShellAsync(string serial, IEnumerable<string> shellArgs, CancellationToken ct = default)
+    {
+        var args = shellArgs.ToList();
+        if (args.Count == 2 && args[0] == "md5sum" && _deviceFiles.TryGetValue(args[1], out var local) && File.Exists(local))
+            return Task.FromResult(new AdbResult(0, ServerDex.Md5Of(local) + "  " + args[1] + "\n", string.Empty));
+        return Task.FromResult(new AdbResult(0, string.Empty, string.Empty));
+    }
     public Task<AdbResult> LaunchAppAsync(string serial, string package, string? activity, CancellationToken ct = default) =>
         Task.FromResult(new AdbResult(0, string.Empty, string.Empty));
 
