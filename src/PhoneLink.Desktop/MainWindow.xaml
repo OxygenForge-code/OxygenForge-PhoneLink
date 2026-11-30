@@ -157,7 +157,7 @@
 
                 <StackPanel Grid.Row="0" Orientation="Horizontal">
                     <StackPanel>
-                        <TextBlock Text="Windows applications" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="Windows applications" Style="{StaticResource TitleText}" />
                         <TextBlock Style="{StaticResource SubtitleText}"
                                    Text="Runs on the phone through Wine + Box64, presented here as a normal window." />
                     </StackPanel>

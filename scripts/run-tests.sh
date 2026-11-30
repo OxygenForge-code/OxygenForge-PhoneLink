@@ -12,5 +12,8 @@ dotnet test "$ROOT/OxygenForge.PhoneLink.sln" --nologo
 echo "==> Kotlin/.NET protocol conformance"
 "$ROOT/scripts/verify-protocol.sh"
 
+echo "==> XAML resource keys"
+python3 "$ROOT/scripts/verify-xaml-resources.py"
+
 echo "==> Shizuku command strings"
 "$ROOT/scripts/verify-shizuku-commands.sh"
