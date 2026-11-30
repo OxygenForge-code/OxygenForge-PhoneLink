@@ -50,7 +50,21 @@ display, so the experience is app-like even though the capture is full-screen.
 same mechanism `adb shell input` uses. If reflection is blocked on a future release, the server logs
 that it fell back to the `input` shell command, which is slower (a process per event) but correct.
 
-## 5. Screen rotation and resolution changes
+## 5. Accessibility is blocked for sideloaded apps (Android 13+)
+
+Android treats APKs installed outside a store as untrusted and greys out the Accessibility toggle
+until the user explicitly allows "restricted settings" for that app. This is an OS policy, and
+bypassing it would mean defeating a security control, which this project does not do.
+
+What is implemented instead:
+
+- The default mode does not use Accessibility at all. `server.dex` runs as the shell UID and injects
+  input with `InputManager.injectInputEvent`.
+- For the consented APK the user has two legitimate routes: allow restricted settings in App info,
+  or run `scripts/enable-accessibility.ps1`, which sets `enabled_accessibility_services` over the
+  USB debugging connection the user already authorised.
+
+## 6. Screen rotation and resolution changes
 
 Rotating the phone changes the display size; MediaCodec would need a new surface and the decoder a
 new output type. **Implemented:** a key frame is requested after a resize and the decoder
@@ -58,13 +72,13 @@ renegotiates its output type on `MF_E_TRANSFORM_STREAM_CHANGE`. **Not implemente
 rotation mid-stream is not guaranteed; the session may need a restart. Locking the app to portrait
 on the phone avoids it entirely.
 
-## 6. `FLAG_SECURE` windows stay black
+## 7. `FLAG_SECURE` windows stay black
 
 Banking apps, DRM video and some password fields set `FLAG_SECURE`, which makes SurfaceFlinger
 exclude them from any capture. This is intentional OS protection; PhoneLink does not attempt to
 defeat it, and never will.
 
-## 7. H.265 is advertised but H.264 is used
+## 8. H.265 is advertised but H.264 is used
 
 The protocol carries a codec field and the phone server can encode HEVC when the device exposes an
 encoder, but the Windows decoder path is wired for H.264 (`MFVideoFormat_H264`). HEVC decoding on
@@ -73,18 +87,18 @@ Windows needs the HEVC Video Extensions package, which is not guaranteed to be i
 **Implemented:** H.264 with the in-box Media Foundation decoder — no extra package, hardware
 accelerated on every supported GPU.
 
-## 8. No audio/video for the lock screen or during a secure app switch
+## 9. No audio/video for the lock screen or during a secure app switch
 
 The virtual display mirror cannot capture the secure keyguard. Expect a black frame while the phone
 is locked.
 
-## 9. Wi-Fi transport
+## 10. Wi-Fi transport
 
 `adb connect` / `adb tcpip` would work unchanged because the transport is a loopback TCP socket, but
 the first version ships USB only, as requested. The `ConnectionTransport` enum already distinguishes
 `Usb`, `TcpIp` and `Emulator`, and the device monitor reports it, so the Wi-Fi toggle is additive.
 
-## 10. Not tested on real hardware in this environment
+## 11. Not tested on real hardware in this environment
 
 The build machine had no Windows host and no Android device with `/dev/kvm`, so:
 

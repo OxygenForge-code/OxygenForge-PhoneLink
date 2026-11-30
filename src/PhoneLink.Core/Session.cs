@@ -82,8 +82,16 @@ public sealed class PhoneLinkSession : IAsyncDisposable
         _log.Info("Session", $"Forwarding tcp:{_localPort} -> device tcp:{_settings.RemotePort}");
         await _link.ForwardAsync(_localPort, _settings.RemotePort, device.Serial, ct).ConfigureAwait(false);
 
-        await DeployServerAsync(device, ct).ConfigureAwait(false);
-        StartServerProcess(device);
+        if (_settings.UseShellProjection)
+        {
+            await DeployServerAsync(device, ct).ConfigureAwait(false);
+            StartServerProcess(device);
+        }
+        else
+        {
+            _log.Info("Session", "Consent mode: not starting server.dex (app_process)");
+            _log.Info("Session", "On the phone open OxygenForge PhoneLink, press Start capture, and accept the screen-capture prompt");
+        }
 
         _tcp = await ConnectWithRetryAsync(ct).ConfigureAwait(false);
         _stream = _tcp.GetStream();
@@ -206,9 +214,11 @@ public sealed class PhoneLinkSession : IAsyncDisposable
             }
         }
 
+        var hint = _settings.UseShellProjection
+            ? "Is 'adb forward' working and did the server start?"
+            : "Consent mode: open OxygenForge PhoneLink on the phone and press Start capture (accept the screen-capture prompt).";
         throw new SessionFailedException(
-            $"Could not connect to 127.0.0.1:{_localPort} after {attempt} attempts. " +
-            "Is 'adb forward' working and did the server start?", last);
+            $"Could not connect to 127.0.0.1:{_localPort} after {attempt} attempts. {hint}", last);
     }
 
     private async Task HandshakeAsync(CancellationToken ct)

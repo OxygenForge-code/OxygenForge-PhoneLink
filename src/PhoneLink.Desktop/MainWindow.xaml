@@ -211,6 +211,8 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="adb path (blank = auto)" VerticalAlignment="Center" Margin="0,0,12,10" />
@@ -240,7 +242,14 @@
                             <TextBlock Grid.Row="8" Grid.Column="0" Text="Server dex path" VerticalAlignment="Center" Margin="0,0,12,10" />
                             <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding Settings.ServerDexPath}" Margin="0,0,0,10" />
 
-                            <StackPanel Grid.Row="9" Grid.Column="1" Orientation="Horizontal">
+                            <StackPanel Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,0,10">
+                                <CheckBox Content="Run server.dex through app_process (recommended)"
+                                          IsChecked="{Binding Settings.UseShellProjection}" />
+                                <TextBlock Text="Uncheck to use the companion APK instead: install the APK, press Start capture there, and allow restricted settings for Accessibility."
+                                           Style="{StaticResource SubtitleText}" TextWrapping="Wrap" Margin="22,4,0,0" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="10" Grid.Column="1" Orientation="Horizontal">
                                 <Button Content="Save" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSettingsCommand}" />
                             </StackPanel>
                         </Grid>

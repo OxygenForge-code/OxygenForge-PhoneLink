@@ -69,19 +69,51 @@ Click the video surface once to give it focus before typing.
 
 ## 5. Consent mode (optional)
 
+The default mode runs `server.dex` through `app_process` and needs **no** Android runtime
+permissions at all. Use consent mode only if you prefer an ordinary installed app, for example on a
+device where `app_process` is restricted.
+
 ```bash
 adb install -r artifacts/android/OxygenForge.PhoneLink.apk
-adb forward tcp:27183 tcp:27183
 ```
 
-1. Open **OxygenForge PhoneLink** on the phone, press **Start capture**, approve the system dialog.
-2. Enable the accessibility service: **Accessibility settings → Installed services →
-   OxygenForge PhoneLink → On**.
-3. In the desktop app set *Settings → Server dex path* to a nonexistent file so it does not try to
-   start the app_process server, or simply use `adb forward` and point the app at the same port.
+1. Open **OxygenForge PhoneLink** on the phone, press **Start capture**, approve the system
+   screen-capture dialog. The app then listens on `127.0.0.1:27183`.
+2. In the desktop app open *Settings* and **uncheck**
+   *Run server.dex through app_process (recommended)*, then press **Save**.
+3. Press **Start stream**. The desktop only runs `adb forward` and connects to the phone app.
 
-> The desktop app currently drives the ADB-trusted mode end-to-end. The consent-mode APK is built
-> and signed and speaks the identical protocol; wiring a UI toggle for it is the next step.
+### Accessibility on Android 13 and newer
+
+Android blocks the Accessibility toggle for apps installed outside a store. Settings shows
+*"Restricted setting — for your security, this app is not allowed to use accessibility"* and the
+toggle stays greyed out. This is an OS policy for sideloaded apps, not a property of this app, and
+it cannot be removed by signing differently.
+
+Two legitimate ways to turn the service on:
+
+**A. Allow restricted settings (manual, once per app)**
+
+1. Settings → Apps → **OxygenForge PhoneLink** → three-dot menu → **Allow restricted settings**.
+2. Settings → Accessibility → Installed apps → **OxygenForge PhoneLink** → **On**.
+
+On Android 14 the three-dot entry only appears after you first try to enable the service and the
+system blocks it, so attempt the toggle once, dismiss the warning, then look for the menu.
+
+**B. Enable it over ADB (script, uses the debugging permission you already granted)**
+
+```powershell
+scripts\enable-accessibility.ps1            # Windows PowerShell
+```
+
+```bash
+scripts/enable-accessibility.sh              # Linux / macOS / Git Bash
+```
+
+The shell UID holds `WRITE_SECURE_SETTINGS`, so this sets
+`enabled_accessibility_services` directly, preserving any other service already in the list.
+Reversible with `-Disable` / `--disable`. No root and no security bypass: it is the same trust
+level as `adb shell input`, which the ADB-trusted mode relies on anyway.
 
 ## 6. Troubleshooting
 
@@ -93,4 +125,6 @@ adb forward tcp:27183 tcp:27183
 | `Could not connect to 127.0.0.1:27183` | `adb forward` failed or the server died. Check `adb forward --list`. |
 | Black window, no error | The app uses `FLAG_SECURE` (banking, DRM). Android blocks capture by design. |
 | Choppy video | Lower *Settings → Max frame size* to 1280 or bitrate to 4 Mbps; USB 2 hubs are a common bottleneck. |
-| No input, video fine | ADB mode: check the log line `Input injection: InputManager.injectInputEvent ready`. Consent mode: the accessibility service is off. |
+| No input, video fine | ADB mode: check the log line `Input injection: InputManager.injectInputEvent ready`. Consent mode: the accessibility service is off — see *Accessibility on Android 13 and newer*. |
+| Accessibility toggle is greyed out | Android 13+ restricted settings for sideloaded apps. Allow restricted settings in App info, or run `scripts/enable-accessibility.ps1`. |
+| Consent mode: `Could not connect to 127.0.0.1:27183` | The phone app is not capturing yet. Open it, press *Start capture*, accept the prompt, then press *Start stream* again. |

@@ -141,6 +141,30 @@ public class SessionIntegrationTests
     }
 
     [Fact]
+    public async Task ConsentMode_ConnectsWithoutStartingServerDex()
+    {
+        int port = SimulatedPhone.FreePort();
+        using var phone = new SimulatedPhone(port);
+        phone.Start(); // the companion APK is already listening, as on a real phone
+
+        var link = new FakeDeviceLink(phone);
+        var settings = Settings(port);
+        settings.UseShellProjection = false;
+        await using var session = new PhoneLinkSession(link, new PhoneLinkLogger(), settings);
+
+        await session.StartAsync(Device());
+
+        Assert.Equal(SessionState.Streaming, session.State);
+        Assert.Equal("v1", phone.LastHandshakeMessage);
+        Assert.Null(link.LastCommand);
+        Assert.Empty(link.Pushed);
+        Assert.Empty(link.ShellCommands);
+
+        await session.StopAsync();
+        Assert.True(link.RemovedForward);
+    }
+
+    [Fact]
     public async Task Session_ReportsServerCrashInsteadOfHanging()
     {
         int port = SimulatedPhone.FreePort();

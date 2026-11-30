@@ -51,7 +51,7 @@ Grab the latest build from
 | Multi-app window architecture (shared stream + crop rects) | 🔜 designed, single window shipped |
 | Audio | ⛔ not possible for third-party apps (see limitations) |
 
-Verified locally without a phone: 119 .NET tests, plus a cross-language protocol conformance
+Verified locally without a phone: 120 .NET tests, plus a cross-language protocol conformance
 check that decodes every frame the Windows side produces in Kotlin and re-encodes it to the
 same bytes. See [Verification](#verification).
 
@@ -144,7 +144,7 @@ scripts/                     build, test, verify, deploy helpers
 Everything below runs on a machine with no phone attached.
 
 ```bash
-./scripts/run-tests.sh        # build + 119 tests + Kotlin conformance
+./scripts/run-tests.sh        # build + 120 tests + Kotlin conformance
 ```
 
 * `PhoneLink.Protocol.Tests` — 51 tests: header layout, truncation, oversized payloads,
