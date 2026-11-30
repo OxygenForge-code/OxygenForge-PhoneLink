@@ -146,6 +146,75 @@
             </Grid>
         </TabItem>
 
+        <!-- ================= WINDOWS APPS ================= -->
+        <TabItem Header="🪟  Windows apps">
+            <Grid Margin="28,24,28,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal">
+                    <StackPanel>
+                        <TextBlock Text="Windows applications" Style="{StaticResource PageTitle}" />
+                        <TextBlock Style="{StaticResource SubtitleText}"
+                                   Text="Runs on the phone through Wine + Box64, presented here as a normal window." />
+                    </StackPanel>
+                    <TextBlock Text="{Binding WindowsAppsSummary}" Style="{StaticResource SubtitleText}"
+                               VerticalAlignment="Bottom" Margin="16,0,0,4" />
+                </StackPanel>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionHeader}">
+                            <Run Text="RUNTIME · " />
+                            <Run Text="{Binding WindowsRuntimeName, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding WindowsRuntimeNote}" Style="{StaticResource SubtitleText}"
+                                   TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock Style="{StaticResource SubtitleText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Foreground="#FFFBBF24"
+                                   Text="Not installed in this build yet. The list below is the agreed scope: what this project claims to support, and what it does not." />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,16,0,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="SUPPORTED APPLICATIONS" Style="{StaticResource SectionHeader}" />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding WindowsApps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="10"
+                                                Padding="14,10" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource SubtitleText}" />
+                                                    <TextBlock Text="{Binding Notes}" Style="{StaticResource SubtitleText}"
+                                                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                                <Border Grid.Column="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Top"
+                                                        Background="#FF16233A">
+                                                    <TextBlock Text="{Binding SupportLabel}" FontSize="11" FontWeight="SemiBold"
+                                                               Foreground="{Binding BadgeBrush}" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </TabItem>
+
         <!-- ================= STREAM ================= -->
         <TabItem Header="📱  Stream">
             <views:StreamView x:Name="Stream" />

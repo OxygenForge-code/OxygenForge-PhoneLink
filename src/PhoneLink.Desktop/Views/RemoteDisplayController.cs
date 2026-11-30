@@ -30,6 +30,8 @@ public sealed class RemoteDisplayController : IDisposable
     private WriteableBitmap? _bitmap;
     private int _frameWidth;
     private int _frameHeight;
+    private int _packets;
+    private int _decoded;
 
     public RemoteDisplayController(PhoneLinkSession session, Dispatcher dispatcher, Action<string> log)
     {
@@ -62,6 +64,20 @@ public sealed class RemoteDisplayController : IDisposable
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
         _decodeLoop = Task.Run(() => DecodeLoop(token), token);
+        _ = Task.Run(async () =>
+        {
+            // Without this the UI just sits there, and "no picture" has no cause attached.
+            await Task.Delay(TimeSpan.FromSeconds(6), token).ConfigureAwait(false);
+            if (token.IsCancellationRequested) return;
+            int packets = Volatile.Read(ref _packets);
+            int decoded = Volatile.Read(ref _decoded);
+            if (packets == 0)
+                Log("No video packets after 6s: the phone is not producing frames (capture or encoder), not the decoder.");
+            else if (decoded == 0)
+                Log($"Received {packets} video packets but decoded no frame: the Windows decoder rejected the stream.");
+            else
+                Log($"Streaming: {packets} packets, {decoded} frames decoded.");
+        }, token);
     }
 
     private void DecodeLoop(CancellationToken token)
@@ -77,6 +93,9 @@ public sealed class RemoteDisplayController : IDisposable
 
             try
             {
+                if (Interlocked.Increment(ref _packets) == 1)
+                    Log($"First video packet received ({frame.Payload.Length} bytes, flags {frame.Flags})");
+
                 // The codec-config packet carries SPS/PPS and produces no picture.
                 bool isConfig = frame.Flags.HasFlag(FrameFlags.CodecConfig);
                 var payload = frame.Payload.Span;
@@ -106,6 +125,8 @@ public sealed class RemoteDisplayController : IDisposable
 
     private void OnFrameDecoded(VideoFrameData frame)
     {
+        if (Interlocked.Increment(ref _decoded) == 1)
+            Log($"First frame decoded: {frame.Width}x{frame.Height}");
         // Drop the frame when the UI is still presenting the previous one: keeps latency flat.
         if (Interlocked.CompareExchange(ref _uiBusy, 1, 0) != 0) return;
 

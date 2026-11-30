@@ -31,6 +31,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     private AndroidApp? _selectedApp;
     private string _appSearch = string.Empty;
     private string _status = "Starting…";
+    private string _windowsRuntimeName = "Wine + Box64";
+    private string _windowsRuntimeNote = "";
+    private string _windowsAppsSummary = "loading…";
     private string _adbStatus = "Detecting adb…";
     private bool _isConnected;
     private bool _isStreaming;
@@ -69,6 +72,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
 
     public ObservableCollection<ConnectedDevice> Devices { get; } = new();
     public ObservableCollection<AndroidApp> Apps { get; } = new();
+    public ObservableCollection<WindowsAppRow> WindowsApps { get; } = new();
     public ObservableCollection<string> Logs { get; } = new();
     public ObservableCollection<string> DeviceDetails { get; } = new();
 
@@ -122,6 +126,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     }
 
     public string Status { get => _status; private set => SetField(ref _status, value); }
+
+    public string WindowsRuntimeName { get => _windowsRuntimeName; private set => SetField(ref _windowsRuntimeName, value); }
+    public string WindowsRuntimeNote { get => _windowsRuntimeNote; private set => SetField(ref _windowsRuntimeNote, value); }
+    public string WindowsAppsSummary { get => _windowsAppsSummary; private set => SetField(ref _windowsAppsSummary, value); }
     public string AdbStatus { get => _adbStatus; private set => SetField(ref _adbStatus, value); }
     public bool IsConnected { get => _isConnected; private set => SetField(ref _isConnected, value); }
     public bool IsStreaming { get => _isStreaming; private set => SetField(ref _isStreaming, value); }
@@ -163,8 +171,25 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         }
     }
 
+    private void LoadWindowsAppCatalog()
+    {
+        try
+        {
+            var catalog = WindowsAppCatalog.Load();
+            WindowsRuntimeName = catalog.RuntimeName;
+            WindowsRuntimeNote = catalog.RuntimeNote;
+            foreach (var app in catalog.Apps) WindowsApps.Add(new WindowsAppRow(app));
+            WindowsAppsSummary = $"{WindowsApps.Count(a => a.IsSupported)} supported of {WindowsApps.Count} listed";
+        }
+        catch (Exception ex)
+        {
+            WindowsAppsSummary = "catalog unavailable: " + ex.Message;
+        }
+    }
+
     private async Task InitializeAsync()
     {
+        LoadWindowsAppCatalog();
         LogEnvironment();
         var adbPath = AdbLocator.Locate(_settings.AdbPath);
         if (adbPath is null)

@@ -166,6 +166,9 @@ class SessionServer(
             override fun run() {
                 if (closing.get()) return
                 val (fps, bytes, dropped) = encoder.currentStats()
+                // Also on stdout: this is the one line that tells capture/encode apart from the
+                // Windows side when no picture appears.
+                println("stats: fps=" + fps + " bytes=" + bytes + " dropped=" + dropped)
                 try {
                     writer.write(MessageType.STATS, StatsMessage.encode(fps, 0, bytes, dropped.toInt()))
                 } catch (_: Exception) {

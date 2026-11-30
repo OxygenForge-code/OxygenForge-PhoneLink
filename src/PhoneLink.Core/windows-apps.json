@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "runtime": {
+    "name": "Wine + Box64",
+    "note": "Wine reimplements the Win32 API on POSIX; Box64 translates x86 to ARM. No Windows licence and no Windows image are involved, and nothing is emulated at the CPU level beyond that translation."
+  },
+  "apps": [
+    {
+      "id": "7zip",
+      "name": "7-Zip File Manager",
+      "executable": "7zFM.exe",
+      "vendor": "Igor Pavlov",
+      "license": "LGPL-2.1",
+      "support": "Likely",
+      "notes": "Pure Win32, no GPU, no sandbox. The cheapest way to prove a Wine runtime works at all.",
+      "homepage": "https://www.7-zip.org/"
+    },
+    {
+      "id": "putty",
+      "name": "PuTTY",
+      "executable": "putty.exe",
+      "vendor": "Simon Tatham",
+      "license": "MIT",
+      "support": "Likely",
+      "notes": "Single small Win32 GUI binary. Good second check after 7-Zip.",
+      "homepage": "https://www.putty.org/"
+    },
+    {
+      "id": "notepadpp",
+      "name": "Notepad++",
+      "executable": "notepad++.exe",
+      "vendor": "Don Ho",
+      "license": "GPL-3.0",
+      "support": "Likely",
+      "notes": "Scintilla editor is CPU-only. Large files will be slower than on x86.",
+      "homepage": "https://notepad-plus-plus.org/"
+    },
+    {
+      "id": "irfanview",
+      "name": "IrfanView",
+      "executable": "i_view32.exe",
+      "vendor": "Irfan Skiljan",
+      "license": "Freeware (non-commercial use)",
+      "support": "Experimental",
+      "notes": "Image decoding is CPU-heavy; expect slow batch conversion.",
+      "homepage": "https://www.irfanview.com/"
+    },
+    {
+      "id": "winrar",
+      "name": "WinRAR",
+      "executable": "WinRAR.exe",
+      "vendor": "win.rar GmbH",
+      "license": "Trial (paid after 40 days)",
+      "support": "Experimental",
+      "notes": "Archive work is CPU-bound and will be several times slower than on x86.",
+      "homepage": "https://www.rarlab.com/"
+    },
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "executable": "chrome.exe",
+      "vendor": "Google",
+      "license": "Proprietary",
+      "support": "Unsupported",
+      "notes": "Needs a multi-process sandbox and a full GPU stack. Use the Android Chrome through PhoneLink instead.",
+      "homepage": "https://www.google.com/chrome/"
+    },
+    {
+      "id": "office",
+      "name": "Microsoft Office",
+      "executable": "WINWORD.EXE",
+      "vendor": "Microsoft",
+      "license": "Proprietary",
+      "support": "Unsupported",
+      "notes": "Requires the .NET/COM stack and a licence; not viable under Wine on ARM.",
+      "homepage": "https://www.office.com/"
+    },
+    {
+      "id": "photoshop",
+      "name": "Adobe Photoshop",
+      "executable": "Photoshop.exe",
+      "vendor": "Adobe",
+      "license": "Proprietary",
+      "support": "Unsupported",
+      "notes": "GPU-accelerated and licensing-bound. Not viable on a Snapdragon 778G.",
+      "homepage": "https://www.adobe.com/products/photoshop.html"
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 
   <!-- The server dex ships inside the assembly so a single-file build needs nothing beside it. -->
   <ItemGroup>
+    <EmbeddedResource Include="windows-apps.json" LogicalName="PhoneLink.Core.windows-apps.json" />
     <EmbeddedResource Include="..\..\artifacts\android\server.dex"
                       LogicalName="PhoneLink.Core.android.server.dex"
                       Condition="Exists('..\..\artifacts\android\server.dex')" />
