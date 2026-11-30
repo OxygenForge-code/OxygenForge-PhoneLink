@@ -32,6 +32,41 @@ PhoneLink implements both, behind one protocol, so the desktop side is identical
                    └─────────────────────┘                    └───────────────────────┘
 ```
 
+## Why not Shizuku?
+
+Shizuku is a broker, not a new capability. It is itself started by running a shell script over
+`adb shell` (or by pairing with wireless debugging) and then keeps a shell-UID process alive and
+exposes it to ordinary apps as a binder. Everything it can do, `adb shell` can already do; it makes
+that power *convenient for apps that have no PC attached*.
+
+For this project the PC is always attached, and it already speaks ADB, so Shizuku would add an
+install step, a bootstrap step that uses ADB anyway, and a dependency — while granting nothing the
+desktop cannot do with `app_process` directly. Concretely:
+
+| Need | ADB shell (current) | Shizuku |
+|---|---|---|
+| Run code as shell UID | `app_process` from the PC | same thing, but started by Shizuku |
+| Grant `WRITE_SECURE_SETTINGS` | `settings put secure …` (see `scripts/enable-accessibility.ps1`) | `pm grant …` from the Shizuku shell |
+| Screen capture without a consent dialog | `MediaProjection` from the shell UID | identical |
+| Works with no PC connected | no | yes |
+
+So Shizuku would not have removed the "restricted settings" wall the user hit: that wall is Android
+13's policy for sideloaded apps, and Shizuku's own answer to it (`pm grant`) needs the same one-time
+ADB authorisation.
+
+Where it becomes worth the dependency:
+
+- **Phone-side autonomy.** The companion APK could start the shell-privileged server itself with
+  `Shizuku.newProcess()`, so the PC only needs a TCP connection and never runs `adb shell`.
+- **Wi-Fi without ADB.** Today Wi-Fi transport still needs `adb connect` first, because
+  `adb forward` is the only path to the loopback listener. A Shizuku-started server could listen on
+  the LAN directly, which then requires a pairing token on the wire.
+- **Surviving reboots** without re-running anything from the PC.
+
+None of those change the streaming core: the protocol, the encoder, the decoder and the input path
+are transport-agnostic, so adding Shizuku later is a new `IServerProcess` implementation on the
+Android side, not a redesign.
+
 ## Session lifecycle
 
 ```
