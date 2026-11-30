@@ -54,6 +54,15 @@ The phone-side server listens on `127.0.0.1:27183`, so the PC still reaches it t
 If the connection times out, the log now says: *"on the phone press Start capture or, with Shizuku,
 Start server as shell"*.
 
+## Build note
+
+The Shizuku client needs **four** Maven artifacts at runtime: `api`, `provider`, `aidl` and
+`shared`. `api` declares the other two as dependencies; leaving them out produces an APK that
+installs and launches but dies with `NoClassDefFoundError` as soon as the Shizuku provider
+initialises — Android shows that as *"app has a bug and was closed"*. `scripts/fetch-shizuku.sh`
+pulls all four, and `scripts/verify-dex-references.py` fails the build if the dex ever references a
+class it does not contain.
+
 ## Limits
 
 - The server still binds loopback only. Removing `adb forward` needs a LAN listener plus a pairing

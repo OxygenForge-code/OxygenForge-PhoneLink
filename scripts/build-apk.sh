@@ -19,18 +19,21 @@ SRC="$ROOT/src/PhoneLink.Android/src/main"
 rm -rf "$WORK" && mkdir -p "$WORK/classes" "$WORK/res" "$OUT"
 
 SHIZUKU_DIR="$ROOT/artifacts/third_party/shizuku"
-if [ ! -f "$SHIZUKU_DIR/api-classes.jar" ] || [ ! -f "$SHIZUKU_DIR/provider-classes.jar" ]; then
+if [ ! -f "$SHIZUKU_DIR/api-classes.jar" ] || [ ! -f "$SHIZUKU_DIR/provider-classes.jar" ] \
+    || [ ! -f "$SHIZUKU_DIR/aidl-classes.jar" ] || [ ! -f "$SHIZUKU_DIR/shared-classes.jar" ]; then
     "$ROOT/scripts/fetch-shizuku.sh"
 fi
 SHIZUKU_API="$SHIZUKU_DIR/api-classes.jar"
 SHIZUKU_PROVIDER="$SHIZUKU_DIR/provider-classes.jar"
+SHIZUKU_AIDL="$SHIZUKU_DIR/aidl-classes.jar"
+SHIZUKU_SHARED="$SHIZUKU_DIR/shared-classes.jar"
 
 echo "==> Compiling shared module"
 "$KOTLINC" -classpath "$ANDROID_JAR" -jvm-target 1.8 -d "$WORK/common.jar" \
     "$ROOT"/src/PhoneLink.AndroidCommon/src/main/kotlin/org/oxygenforge/phonelink/*.kt
 
 echo "==> Compiling companion app"
-"$KOTLINC" -classpath "$ANDROID_JAR:$WORK/common.jar:$SHIZUKU_API:$SHIZUKU_PROVIDER" \
+"$KOTLINC" -classpath "$ANDROID_JAR:$WORK/common.jar:$SHIZUKU_API:$SHIZUKU_PROVIDER:$SHIZUKU_AIDL:$SHIZUKU_SHARED" \
     -jvm-target 1.8 -d "$WORK/app.jar" \
     "$SRC"/kotlin/org/oxygenforge/phonelink/app/*.kt
 
@@ -43,11 +46,15 @@ echo "==> Compiling shell server (bundled for Shizuku)"
 echo "==> Dexing"
 if ! "$BT/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$WORK/classes" \
     "$WORK/common.jar" "$WORK/app.jar" "$WORK/server.jar" \
-    "$SHIZUKU_API" "$SHIZUKU_PROVIDER" "$KOTLIN_STDLIB" > "$WORK/d8.log" 2>&1; then
+    "$SHIZUKU_API" "$SHIZUKU_PROVIDER" "$SHIZUKU_AIDL" "$SHIZUKU_SHARED" \
+    "$KOTLIN_STDLIB" > "$WORK/d8.log" 2>&1; then
     echo "error: d8 failed" >&2
     grep -vE "kotlin.Metadata|^[[:space:]]+at |^Caused by|^[[:space:]]+\.\.\." "$WORK/d8.log" | head -40 >&2
     exit 1
 fi
+
+echo "==> Verifying dex references"
+python3 "$ROOT/scripts/verify-dex-references.py" "$WORK/classes/classes.dex" "$ANDROID_JAR"
 
 # app_process loads only classes.dex from a CLASSPATH archive, so the server must fit in one dex.
 if [ -f "$WORK/classes/classes2.dex" ]; then
