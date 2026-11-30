@@ -107,7 +107,16 @@ is locked.
 the first version ships USB only, as requested. The `ConnectionTransport` enum already distinguishes
 `Usb`, `TcpIp` and `Emulator`, and the device monitor reports it, so the Wi-Fi toggle is additive.
 
-## 12. Not tested on real hardware in this environment
+## 12. The app_process server bootstraps its own Context
+
+A bare `app_process` has no `ActivityThread`, and `ActivityThread.getSystemContext()` is an
+instance method, so the server calls the hidden `ActivityThread.systemMain()` first to get a real
+system Context for `MediaProjection` and `DisplayManager`. This is the same bootstrap other
+app_process tools use and needs no root, but it is the one step that cannot be exercised without a
+device: if a vendor build refuses it, the server prints the real exception and exits, and consent
+mode (the installed app) remains the supported path.
+
+## 13. Not tested on real hardware in this environment
 
 The build machine had no Windows host and no Android device with `/dev/kvm`, so:
 

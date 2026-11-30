@@ -119,13 +119,16 @@ object ShizukuBridge {
         }
     }
 
-    fun isServerRunning(): Boolean = serverProcess?.let {
-        try {
-            it.alive()
+    fun isServerRunning(): Boolean {
+        val process = serverProcess ?: return false
+        val alive = try {
+            process.alive()
         } catch (_: Throwable) {
             false
         }
-    } ?: false
+        if (!alive) serverProcess = null
+        return alive
+    }
 
     /**
      * Starts the server detached and streams its output to [onLine]. Returns false when a server

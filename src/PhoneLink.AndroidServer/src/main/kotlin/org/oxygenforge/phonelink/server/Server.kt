@@ -50,8 +50,9 @@ object Server {
 
     private fun run(options: ServerOptions) {
         val context = systemContext() ?: throw IllegalStateException(
-            "Could not obtain a system Context from ActivityThread.getSystemContext(); " +
-                "this Android version does not expose it to app_process.",
+            "Could not obtain a system Context in this app_process process. " +
+                "Use the installed companion app and press Start capture instead " +
+                "(see docs/limitations.md).",
         )
 
         val geometry = DeviceInfoCollector.geometry(context, options.displayId)
@@ -80,14 +81,37 @@ object Server {
         println("Server exiting")
     }
 
-    /** ActivityThread.getSystemContext() is hidden but available to the shell UID. */
+    /**
+     * A Context for MediaProjection and DisplayManager.
+     *
+     * `getSystemContext()` is an *instance* method, and a bare `app_process` has no
+     * ActivityThread at all, so the instance has to be created first with the hidden
+     * `ActivityThread.systemMain()`. That is the same bootstrap other app_process tools use; it
+     * does not require root and does not change this process's privileges.
+     */
     private fun systemContext(): Context? = try {
-        val activityThread = Class.forName("android.app.ActivityThread")
-        val getSystemContext = activityThread.getDeclaredMethod("getSystemContext")
-        getSystemContext.isAccessible = true
-        getSystemContext.invoke(null) as? Context
+        val threadClass = Class.forName("android.app.ActivityThread")
+        fun method(name: String) = threadClass.getDeclaredMethod(name).apply { isAccessible = true }
+
+        var thread = method("currentActivityThread").invoke(null)
+        if (thread == null) {
+            println("No ActivityThread in this process, calling ActivityThread.systemMain()")
+            thread = method("systemMain").invoke(null)
+        }
+        if (thread == null) {
+            println("ActivityThread.systemMain() returned null")
+            null
+        } else {
+            val context = method("getSystemContext").invoke(thread) as? Context
+            println(
+                if (context == null) "getSystemContext() returned null"
+                else "System context obtained (package " + context.packageName + ")"
+            )
+            context
+        }
     } catch (e: Throwable) {
-        println("getSystemContext failed: " + (e.message ?: e.javaClass.simpleName))
+        val cause = if (e is java.lang.reflect.InvocationTargetException) e.targetException else e
+        println("getSystemContext failed: " + cause.javaClass.name + ": " + (cause.message ?: "no message"))
         null
     }
 }

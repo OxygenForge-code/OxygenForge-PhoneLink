@@ -135,6 +135,25 @@ class PhoneLinkAccessibilityService : AccessibilityService() {
         var instance: PhoneLinkAccessibilityService? = null
             private set
 
-        fun isEnabled(): Boolean = instance != null
+        fun isConnected(): Boolean = instance != null
+
+        /**
+         * Whether the platform has this service switched on. Reading the secure setting is
+         * authoritative: the live instance is null until the system binds the service, which can
+         * happen well after the user flipped the toggle (or immediately after a force-stop).
+         */
+        fun isEnabled(context: android.content.Context): Boolean {
+            if (instance != null) return true
+            val cr = context.contentResolver
+            val enabled = android.provider.Settings.Secure.getInt(
+                cr, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 0,
+            ) == 1
+            if (!enabled) return false
+            val services = android.provider.Settings.Secure.getString(
+                cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            ).orEmpty()
+            val component = context.packageName + "/" + PhoneLinkAccessibilityService::class.java.name
+            return services.split(':').any { it.equals(component, ignoreCase = true) }
+        }
     }
 }

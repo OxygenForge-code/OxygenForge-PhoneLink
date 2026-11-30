@@ -131,10 +131,13 @@ class MainActivity : Activity() {
     }
 
     private fun refreshStatus() {
-        val accessibility = if (PhoneLinkAccessibilityService.isEnabled())
-            "Accessibility: enabled (touch and text injection available)"
-        else
-            "Accessibility: not enabled (stream is view-only until you enable it)"
+        val accessibility = when {
+            PhoneLinkAccessibilityService.isConnected() ->
+                "Accessibility: enabled and connected (touch and text injection available)"
+            PhoneLinkAccessibilityService.isEnabled(this) ->
+                "Accessibility: enabled in settings, not bound yet - reopen this screen or restart the app"
+            else -> "Accessibility: not enabled (stream is view-only until you enable it)"
+        }
         val api = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         status.text = "$api\n$accessibility"
         shizukuStatus.text = "Shizuku: " + describe(ShizukuBridge.state(this))
