@@ -124,12 +124,14 @@ public sealed class AdbClient
         return AdbOutputParser.ParseDevices(result.StandardOutput);
     }
 
+    /// <summary>
+    /// Reads system properties. `getprop` takes a single name, so asking for five keys at once
+    /// returns one value and silently leaves the rest empty; one dump covers them all.
+    /// </summary>
     public async Task<IReadOnlyDictionary<string, string>> GetPropsAsync(string serial, IReadOnlyList<string> keys, CancellationToken ct = default)
     {
-        var args = new List<string> { "-s", serial, "shell", "getprop" };
-        args.AddRange(keys);
-        var result = await RunAsync(args, ct: ct).ConfigureAwait(false);
-        return AdbOutputParser.ParseGetProp(result.StandardOutput, keys);
+        var result = await RunAsync(["-s", serial, "shell", "getprop"], ct: ct).ConfigureAwait(false);
+        return AdbOutputParser.ParseGetPropDump(result.StandardOutput, keys);
     }
 
     public async Task<int?> GetBatteryLevelAsync(string serial, CancellationToken ct = default)

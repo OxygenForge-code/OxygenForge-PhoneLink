@@ -139,4 +139,40 @@ public class AdbParserTests
         Assert.Equal(90, AdbOutputParser.ParseRotationDegrees("  mRotation=1 mPendingRotation=0"));
         Assert.Equal(0, AdbOutputParser.ParseRotationDegrees("nothing here"));
     }
+    [Fact]
+    public void ParseGetPropDump_ReadsEveryKeyFromOneDump()
+    {
+        // Real shape of `adb shell getprop`, including the CRLF adb emits on Windows.
+        const string output =
+            "[ro.product.model]: [SM-M526BR]\r\n" +
+            "[ro.product.manufacturer]: [samsung]\r\n" +
+            "[ro.build.version.release]: [13]\r\n" +
+            "[ro.build.version.sdk]: [33]\r\n" +
+            "[ro.product.device]: [m52xq]\r\n" +
+            "[persist.sys.locale]: [tr-TR]\r\n";
+        string[] keys =
+        [
+            "ro.product.model", "ro.product.manufacturer", "ro.build.version.release",
+            "ro.build.version.sdk", "ro.product.device",
+        ];
+
+        var props = AdbOutputParser.ParseGetPropDump(output, keys);
+
+        Assert.Equal("SM-M526BR", props["ro.product.model"]);
+        Assert.Equal("samsung", props["ro.product.manufacturer"]);
+        Assert.Equal("13", props["ro.build.version.release"]);
+        Assert.Equal("33", props["ro.build.version.sdk"]);
+        Assert.Equal("m52xq", props["ro.product.device"]);
+    }
+
+    [Fact]
+    public void ParseGetPropDump_ReturnsEmptyStringForMissingKeys()
+    {
+        const string output = "[ro.product.model]: [Pixel]\n";
+
+        var props = AdbOutputParser.ParseGetPropDump(output, ["ro.product.model", "ro.build.version.sdk"]);
+
+        Assert.Equal("Pixel", props["ro.product.model"]);
+        Assert.Equal(string.Empty, props["ro.build.version.sdk"]);
+    }
 }

@@ -98,6 +98,10 @@ with `app_process` over `adb shell`. That process runs as the **shell UID**, whi
 trusts to capture the screen (`adb shell screencap` does the same) and to inject input
 (`adb shell input` does the same) — but at streaming rates instead of once per command.
 
+* Capture uses `SurfaceControl` display mirroring — the same mechanism as scrcpy and
+  `adb shell screenrecord` — so there is no MediaProjection consent dialog and no Context.
+  (MediaProjection cannot work here: `createProjection` needs the signature permission
+  `MANAGE_MEDIA_PROJECTION`, which the shell UID does not hold.)
 * Permissions used: the ones ADB already grants. No root, no bootloader unlock, no custom ROM.
   Shizuku is supported but not required.
 * Cost: nothing is installed; the dex is deleted with `rm -rf /data/local/tmp/oxygenforge`.

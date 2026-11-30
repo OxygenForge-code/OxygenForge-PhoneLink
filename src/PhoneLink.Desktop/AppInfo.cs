@@ -8,6 +8,9 @@ public static class AppInfo
 {
     public static string Version { get; } = ResolveVersion();
 
+    /// <summary>Bindable view of the build identity for XAML, which cannot reach static members.</summary>
+    public static BuildLabel Build { get; } = new();
+
     /// <summary>Culture used for WPF text formatting; never empty, WPF requires a specific culture.</summary>
     public static string LanguageTag { get; } = ResolveLanguageTag();
 
@@ -24,4 +27,10 @@ public static class AppInfo
         var tag = CultureInfo.CurrentCulture.Name;
         return string.IsNullOrWhiteSpace(tag) ? "en-US" : tag;
     }
+}
+
+/// <summary>Sidebar footer text, sourced from the same place as the title bar so they cannot drift.</summary>
+public sealed class BuildLabel
+{
+    public string VersionLabel => $"v{AppInfo.Version} · local only";
 }

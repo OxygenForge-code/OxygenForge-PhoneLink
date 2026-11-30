@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:PhoneLink.Desktop">
 
     <!-- OxygenForge palette -->
     <Color x:Key="BackgroundColor">#FF0B1220</Color>
@@ -202,7 +203,7 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <TextBlock DockPanel.Dock="Bottom" Text="v0.1.0 · local only"
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding VersionLabel, Source={x:Static local:AppInfo.Build}}"
                                            Style="{StaticResource SubtitleText}" Margin="20,10,20,16" />
 
                                 <StackPanel IsItemsHost="True" Margin="4,0" />

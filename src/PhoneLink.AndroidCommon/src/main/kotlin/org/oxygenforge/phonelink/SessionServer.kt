@@ -45,7 +45,13 @@ data class ServerOptions(
 }
 
 /** Physical display geometry, used for input coordinate mapping on the PC side. */
-data class DisplayGeometry(val width: Int, val height: Int, val densityDpi: Int, val rotationDegrees: Int)
+data class DisplayGeometry(
+    val width: Int,
+    val height: Int,
+    val densityDpi: Int,
+    val rotationDegrees: Int,
+    val layerStack: Int = 0,
+)
 
 object DeviceInfoCollector {
     fun geometry(context: Context, displayId: Int): DisplayGeometry {

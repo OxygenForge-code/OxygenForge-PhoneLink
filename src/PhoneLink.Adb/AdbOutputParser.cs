@@ -44,6 +44,30 @@ public static class AdbOutputParser
         return list;
     }
 
+    /// <summary>
+    /// Parses the full <c>getprop</c> dump, where each line is <c>[key]: [value]</c>, and returns
+    /// the requested keys in order. Missing keys come back as an empty string.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ParseGetPropDump(string output, IReadOnlyList<string> keys)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var rawLine in output.Replace("\r\n", "\n").Split('\n'))
+        {
+            var line = rawLine.Trim();
+            if (line.Length < 5 || line[0] != '[') continue;
+            int separator = line.IndexOf("]: [", StringComparison.Ordinal);
+            if (separator < 1) continue;
+            string key = line[1..separator];
+            string value = line[(separator + 4)..];
+            if (value.EndsWith(']')) value = value[..^1];
+            values[key] = value;
+        }
+
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var key in keys) result[key] = values.GetValueOrDefault(key, string.Empty);
+        return result;
+    }
+
     /// <summary>Parses <c>getprop key1 key2 ...</c> output where each value is on its own line.</summary>
     public static IReadOnlyDictionary<string, string> ParseGetProp(string output, IReadOnlyList<string> keys)
     {
