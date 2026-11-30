@@ -8,3 +8,4 @@ artifacts/build/
 local.properties
 artifacts/android/debug.keystore
 *.idsig
+artifacts/win/
